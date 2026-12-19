@@ -1,25 +1,32 @@
 package view;
 
 import components.UIUtils;
+import dao.AppointmentDAO;
 import dao.PatientDAO;
 import model.Patient;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
@@ -109,16 +116,19 @@ public class PatientPanel extends JPanel {
         btnRow.setOpaque(false);
         JButton addBtn = UIUtils.createPrimaryButton("Register Patient");
         JButton updateBtn = UIUtils.createNavyButton("Update");
+        JButton historyBtn = UIUtils.createSecondaryButton("View Visit History");
         JButton deleteBtn = UIUtils.createDangerButton("Delete");
         JButton clearBtn = UIUtils.createSecondaryButton("Clear Form");
 
         addBtn.addActionListener(e -> addPatient());
         updateBtn.addActionListener(e -> updatePatient());
+        historyBtn.addActionListener(e -> openVisitHistory());
         deleteBtn.addActionListener(e -> deletePatient());
         clearBtn.addActionListener(e -> clearForm());
 
         btnRow.add(addBtn);
         btnRow.add(updateBtn);
+        btnRow.add(historyBtn);
         btnRow.add(deleteBtn);
         btnRow.add(clearBtn);
         actionBar.add(btnRow, BorderLayout.EAST);
@@ -145,6 +155,14 @@ public class PatientPanel extends JPanel {
         patientTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 populateFormFromSelection();
+            }
+        });
+        patientTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && selectedPatientId != null) {
+                    openVisitHistory();
+                }
             }
         });
 
@@ -302,5 +320,73 @@ public class PatientPanel extends JPanel {
         addressField.setText("");
         diseaseField.setText("");
         patientTable.clearSelection();
+    }
+
+    private void openVisitHistory() {
+        if (selectedPatientId == null) {
+            UIUtils.showError(this, "Select a patient row first to view their profile & visit history.");
+            return;
+        }
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this),
+                "Patient Profile & Visit History - #" + selectedPatientId);
+        dialog.setSize(680, 460);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new BorderLayout(0, 14));
+        dialog.getContentPane().setBackground(UIUtils.BG_LIGHT);
+        ((JPanel) dialog.getContentPane()).setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+
+        JPanel profileCard = UIUtils.createCardPanel();
+        profileCard.setLayout(new GridLayout(2, 4, 12, 8));
+        profileCard.add(profileItem("PATIENT ID", "#" + selectedPatientId));
+        profileCard.add(profileItem("NAME", nameField.getText()));
+        profileCard.add(profileItem("AGE / GENDER", ageField.getText() + " / " + genderBox.getSelectedItem()));
+        profileCard.add(profileItem("PHONE", phoneField.getText()));
+        profileCard.add(profileItem("COMPLAINT", diseaseField.getText()));
+        profileCard.add(profileItem("ADDRESS", addressField.getText()));
+        dialog.add(profileCard, BorderLayout.NORTH);
+
+        DefaultTableModel historyModel = new DefaultTableModel(
+                new String[]{"Date", "Time", "Doctor", "Specialization", "Status"}, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        try {
+            ArrayList<Object[]> rows = new AppointmentDAO().getPatientVisitHistory(selectedPatientId);
+            for (Object[] r : rows) {
+                historyModel.addRow(r);
+            }
+        } catch (SQLException ex) {
+            UIUtils.showError(dialog, "Could not load visit history: " + ex.getMessage());
+        }
+
+        JPanel historyCard = UIUtils.createCardPanel();
+        historyCard.setLayout(new BorderLayout(0, 8));
+        JLabel histTitle = new JLabel("Appointment Visit History");
+        histTitle.setFont(UIUtils.FONT_SUBTITLE);
+        histTitle.setForeground(UIUtils.TEXT_DARK);
+        JTable historyTable = new JTable(historyModel);
+        UIUtils.styleTable(historyTable);
+        historyCard.add(histTitle, BorderLayout.NORTH);
+        historyCard.add(UIUtils.createStyledScrollPane(historyTable), BorderLayout.CENTER);
+        dialog.add(historyCard, BorderLayout.CENTER);
+
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        footer.setOpaque(false);
+        JButton closeBtn = UIUtils.createNavyButton("Close");
+        closeBtn.addActionListener(e -> dialog.dispose());
+        footer.add(closeBtn);
+        dialog.add(footer, BorderLayout.SOUTH);
+
+        dialog.setVisible(true);
+    }
+
+    private JPanel profileItem(String label, String value) {
+        JPanel p = new JPanel(new GridLayout(2, 1, 0, 2));
+        p.setOpaque(false);
+        p.add(UIUtils.createFormLabel(label));
+        JLabel v = new JLabel(value);
+        v.setFont(UIUtils.FONT_BOLD);
+        v.setForeground(UIUtils.TEXT_DARK);
+        p.add(v);
+        return p;
     }
 }

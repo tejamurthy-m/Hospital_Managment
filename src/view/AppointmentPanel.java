@@ -17,6 +17,8 @@ import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
@@ -53,6 +55,10 @@ public class AppointmentPanel extends JPanel {
     private final JComboBox<String> statusCombo = new JComboBox<>(new String[]{
             "Scheduled", "Completed", "Cancelled"
     });
+    private final JComboBox<String> filterBox = new JComboBox<>(new String[]{
+            "All", "Today", "Upcoming", "Completed", "Cancelled"
+    });
+    private final JTextField searchField = UIUtils.createStyledTextField(16);
 
     private final DefaultTableModel tableModel;
     private final JTable appointmentTable;
@@ -62,10 +68,38 @@ public class AppointmentPanel extends JPanel {
         setBackground(UIUtils.BG_LIGHT);
         setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
 
+        JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setOpaque(false);
+
         JLabel title = new JLabel("Appointment Management");
         title.setFont(UIUtils.FONT_TITLE);
         title.setForeground(UIUtils.TEXT_DARK);
-        add(title, BorderLayout.NORTH);
+        topBar.add(title, BorderLayout.WEST);
+
+        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        filterPanel.setOpaque(false);
+        UIUtils.styleComboBox(filterBox);
+        filterBox.addActionListener(e -> applyFilters());
+        searchField.setToolTipText("Search by Appt ID, Patient, or Doctor");
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { applyFilters(); }
+            @Override public void removeUpdate(DocumentEvent e) { applyFilters(); }
+            @Override public void changedUpdate(DocumentEvent e) { applyFilters(); }
+        });
+        JButton resetFilterBtn = UIUtils.createSecondaryButton("Reset");
+        resetFilterBtn.addActionListener(e -> {
+            filterBox.setSelectedIndex(0);
+            searchField.setText("");
+            applyFilters();
+        });
+        filterPanel.add(UIUtils.createFormLabel("Filter:"));
+        filterPanel.add(filterBox);
+        filterPanel.add(UIUtils.createFormLabel("Search:"));
+        filterPanel.add(searchField);
+        filterPanel.add(resetFilterBtn);
+        topBar.add(filterPanel, BorderLayout.EAST);
+
+        add(topBar, BorderLayout.NORTH);
 
         // Form Card (Clean 2-column / 3-column layout without ID field)
         JPanel formCard = UIUtils.createCardPanel();
@@ -216,9 +250,19 @@ public class AppointmentPanel extends JPanel {
     public void refreshData() {
         try {
             loadDropdowns();
-            loadTable(appointmentDAO.getAllAppointments());
+            applyFilters();
         } catch (SQLException ex) {
             UIUtils.showError(this, "Error loading appointments: " + ex.getMessage());
+        }
+    }
+
+    private void applyFilters() {
+        try {
+            String filter = (String) filterBox.getSelectedItem();
+            String keyword = searchField.getText();
+            loadTable(appointmentDAO.getAppointmentsByFilter(filter, keyword));
+        } catch (SQLException ex) {
+            UIUtils.showError(this, "Error filtering appointments: " + ex.getMessage());
         }
     }
 

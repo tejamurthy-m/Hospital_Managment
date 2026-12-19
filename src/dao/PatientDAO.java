@@ -145,6 +145,23 @@ public class PatientDAO {
         }
     }
 
+    public ArrayList<Patient> getRecentPatients(int limit) throws SQLException {
+        ArrayList<Patient> list = new ArrayList<>();
+        String sql = "SELECT patient_id, name, age, gender, phone, address, disease "
+                   + "FROM patients WHERE user_id = ? ORDER BY patient_id DESC LIMIT ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, UserSession.getCurrentUserId());
+            ps.setInt(2, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
     private Patient mapRow(ResultSet rs) throws SQLException {
         return new Patient(
                 rs.getInt("patient_id"),

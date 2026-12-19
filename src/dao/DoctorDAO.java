@@ -141,6 +141,38 @@ public class DoctorDAO {
         }
     }
 
+    public ArrayList<String> getAllSpecializations() throws SQLException {
+        ArrayList<String> list = new ArrayList<>();
+        String sql = "SELECT DISTINCT specialization FROM doctors WHERE user_id = ? ORDER BY specialization";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, UserSession.getCurrentUserId());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(rs.getString("specialization"));
+                }
+            }
+        }
+        return list;
+    }
+
+    public ArrayList<Doctor> getDoctorsBySpecialization(String specialization) throws SQLException {
+        ArrayList<Doctor> list = new ArrayList<>();
+        String sql = "SELECT doctor_id, name, specialization, phone, consultation_fee "
+                   + "FROM doctors WHERE user_id = ? AND specialization = ? ORDER BY doctor_id DESC";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, UserSession.getCurrentUserId());
+            ps.setString(2, specialization);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
     private Doctor mapRow(ResultSet rs) throws SQLException {
         return new Doctor(
                 rs.getInt("doctor_id"),

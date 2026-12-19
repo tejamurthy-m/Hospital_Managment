@@ -62,6 +62,34 @@ public class AuthService {
     }
 
     /**
+     * Changes the current user's password after verifying their current password.
+     */
+    public boolean changePassword(User user, String currentPassword, String newPassword, String confirmPassword)
+            throws SQLException {
+        if (user == null) {
+            throw new IllegalArgumentException("No active user session.");
+        }
+        if (currentPassword == null || currentPassword.isEmpty()) {
+            throw new IllegalArgumentException("Current password is required.");
+        }
+        if (!hashPassword(currentPassword).equalsIgnoreCase(user.getPasswordHash())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+        if (newPassword == null || newPassword.length() < 4) {
+            throw new IllegalArgumentException("New password must be at least 4 characters.");
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            throw new IllegalArgumentException("New passwords do not match.");
+        }
+        String newHash = hashPassword(newPassword);
+        boolean updated = userDAO.updatePasswordHash(user.getUserId(), newHash);
+        if (updated) {
+            user.setPasswordHash(newHash);
+        }
+        return updated;
+    }
+
+    /**
      * Computes a SHA-256 hex digest for a plain-text password.
      */
     public static String hashPassword(String plainText) {

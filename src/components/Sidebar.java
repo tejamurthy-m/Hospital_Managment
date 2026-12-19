@@ -66,6 +66,8 @@ public class Sidebar extends JPanel {
         addNavButton(menuPanel, "DOCTORS", "Doctors", onNavigate);
         addNavButton(menuPanel, "APPOINTMENTS", "Appointments", onNavigate);
         addNavButton(menuPanel, "BILLING", "Billing & Receipts", onNavigate);
+        addNavButton(menuPanel, "REPORTS", "Reports & Analytics", onNavigate);
+        addNavButton(menuPanel, "SETTINGS", "Settings", onNavigate);
 
         add(menuPanel, BorderLayout.CENTER);
 

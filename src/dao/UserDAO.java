@@ -70,4 +70,17 @@ public class UserDAO {
         }
         return false;
     }
+
+    /**
+     * Updates a user's password hash in MySQL.
+     */
+    public boolean updatePasswordHash(int userId, String newHash) throws SQLException {
+        String sql = "UPDATE users SET password_hash = ? WHERE user_id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, newHash);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        }
+    }
 }

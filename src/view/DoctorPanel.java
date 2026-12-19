@@ -6,6 +6,7 @@ import model.Doctor;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
@@ -36,7 +37,8 @@ public class DoctorPanel extends JPanel {
     private final JTextField specializationField = UIUtils.createStyledTextField(16);
     private final JTextField phoneField = UIUtils.createStyledTextField(12);
     private final JTextField feeField = UIUtils.createStyledTextField(10);
-    private final JTextField searchField = UIUtils.createStyledTextField(18);
+    private final JTextField searchField = UIUtils.createStyledTextField(16);
+    private final JComboBox<String> specFilterBox = new JComboBox<>(new String[]{"All Specializations"});
 
     private final DefaultTableModel tableModel;
     private final JTable doctorTable;
@@ -68,12 +70,18 @@ public class DoctorPanel extends JPanel {
             @Override public void changedUpdate(DocumentEvent e) { searchDoctors(); }
         });
 
-        JButton resetBtn = UIUtils.createSecondaryButton("Clear Search");
+        UIUtils.styleComboBox(specFilterBox);
+        specFilterBox.addActionListener(e -> applyFilters());
+
+        JButton resetBtn = UIUtils.createSecondaryButton("Clear");
         resetBtn.addActionListener(e -> {
             searchField.setText("");
+            specFilterBox.setSelectedIndex(0);
             refreshData();
         });
-        searchPanel.add(UIUtils.createFormLabel("Search (ID / Name / Spec):"));
+        searchPanel.add(UIUtils.createFormLabel("Specialization:"));
+        searchPanel.add(specFilterBox);
+        searchPanel.add(UIUtils.createFormLabel("Search:"));
         searchPanel.add(searchField);
         searchPanel.add(resetBtn);
         topBar.add(searchPanel, BorderLayout.EAST);
@@ -172,9 +180,31 @@ public class DoctorPanel extends JPanel {
 
     public void refreshData() {
         try {
+            Object currentSpec = specFilterBox.getSelectedItem();
+            specFilterBox.removeAllItems();
+            specFilterBox.addItem("All Specializations");
+            for (String spec : doctorDAO.getAllSpecializations()) {
+                specFilterBox.addItem(spec);
+            }
+            if (currentSpec != null) {
+                specFilterBox.setSelectedItem(currentSpec);
+            }
             loadTable(doctorDAO.getAllDoctors());
         } catch (SQLException ex) {
             UIUtils.showError(this, "Error loading doctors: " + ex.getMessage());
+        }
+    }
+
+    private void applyFilters() {
+        String selectedSpec = (String) specFilterBox.getSelectedItem();
+        if (selectedSpec == null || "All Specializations".equals(selectedSpec)) {
+            searchDoctors();
+            return;
+        }
+        try {
+            loadTable(doctorDAO.getDoctorsBySpecialization(selectedSpec));
+        } catch (SQLException ex) {
+            UIUtils.showError(this, "Filter failed: " + ex.getMessage());
         }
     }
 
