@@ -10,10 +10,9 @@ import java.sql.SQLException;
  */
 public class DBConnection {
 
-    private static final String DB_URL =
-            "jdbc:mysql://localhost:3306/hospital_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    private static final String DB_URL = "jdbc:mysql://localhost:3306/hospital_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
     private static final String DB_USER = System.getProperty("hms.db.user", "root");
-    private static final String DB_PASSWORD = System.getProperty("hms.db.password", "root");
+    private static final String DB_PASSWORD = System.getProperty("hms.db.password", "Tejam@1631");
 
     static {
         try {

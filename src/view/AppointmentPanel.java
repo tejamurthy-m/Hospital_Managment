@@ -13,11 +13,13 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -28,7 +30,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 
 /**
- * Module 5A: Appointment Management (Book, View, Update, Complete, Cancel).
+ * Module 5A: Appointment Management with stacked form and color-coded status column.
  */
 public class AppointmentPanel extends JPanel {
 
@@ -52,9 +54,9 @@ public class AppointmentPanel extends JPanel {
     private final JTable appointmentTable;
 
     public AppointmentPanel() {
-        setLayout(new BorderLayout(0, 16));
+        setLayout(new BorderLayout(0, 18));
         setBackground(UIUtils.BG_LIGHT);
-        setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+        setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
 
         JLabel title = new JLabel("Appointment Management");
         title.setFont(UIUtils.FONT_TITLE);
@@ -67,44 +69,34 @@ public class AppointmentPanel extends JPanel {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(6, 8, 6, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.anchor = GridBagConstraints.WEST;
 
         idField.setEditable(false);
         idField.setBackground(UIUtils.BG_LIGHT);
         dateField.setText(LocalDate.now().toString());
         dateField.setToolTipText("Format: YYYY-MM-DD");
 
-        patientCombo.setFont(UIUtils.FONT_REGULAR);
-        doctorCombo.setFont(UIUtils.FONT_REGULAR);
-        timeCombo.setFont(UIUtils.FONT_REGULAR);
-        statusCombo.setFont(UIUtils.FONT_REGULAR);
+        UIUtils.styleComboBox(patientCombo);
+        UIUtils.styleComboBox(doctorCombo);
+        UIUtils.styleComboBox(timeCombo);
+        UIUtils.styleComboBox(statusCombo);
 
-        // Row 0
         gbc.gridy = 0;
-        gbc.gridx = 0; formCard.add(UIUtils.createFormLabel("Appt ID (Auto)"), gbc);
-        gbc.gridx = 1; formCard.add(idField, gbc);
-        gbc.gridx = 2; formCard.add(UIUtils.createFormLabel("Select Patient *"), gbc);
-        gbc.gridx = 3; formCard.add(patientCombo, gbc);
-        gbc.gridx = 4; formCard.add(UIUtils.createFormLabel("Select Doctor *"), gbc);
-        gbc.gridx = 5; formCard.add(doctorCombo, gbc);
+        gbc.weightx = 0.4; gbc.gridx = 0; formCard.add(fieldGroup("APPT ID", idField), gbc);
+        gbc.weightx = 1.3; gbc.gridx = 1; formCard.add(fieldGroup("SELECT PATIENT *", patientCombo), gbc);
+        gbc.weightx = 1.3; gbc.gridx = 2; formCard.add(fieldGroup("SELECT DOCTOR *", doctorCombo), gbc);
 
-        // Row 1
         gbc.gridy = 1;
-        gbc.gridx = 0; formCard.add(UIUtils.createFormLabel("Date (YYYY-MM-DD) *"), gbc);
-        gbc.gridx = 1; formCard.add(dateField, gbc);
-        gbc.gridx = 2; formCard.add(UIUtils.createFormLabel("Time Slot *"), gbc);
-        gbc.gridx = 3; formCard.add(timeCombo, gbc);
-        gbc.gridx = 4; formCard.add(UIUtils.createFormLabel("Status"), gbc);
-        gbc.gridx = 5; formCard.add(statusCombo, gbc);
+        gbc.weightx = 1.0; gbc.gridx = 0; formCard.add(fieldGroup("DATE (YYYY-MM-DD) *", dateField), gbc);
+        gbc.weightx = 1.0; gbc.gridx = 1; formCard.add(fieldGroup("TIME SLOT *", timeCombo), gbc);
+        gbc.weightx = 1.0; gbc.gridx = 2; formCard.add(fieldGroup("STATUS", statusCombo), gbc);
 
-        // Row 2: Action Buttons
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         btnRow.setOpaque(false);
         JButton bookBtn = UIUtils.createPrimaryButton("Book Appointment");
         JButton updateBtn = UIUtils.createNavyButton("Update Details");
         JButton completeBtn = UIUtils.createPrimaryButton("Mark Completed");
-        JButton cancelBtn = UIUtils.createDangerButton("Cancel Appointment");
-        JButton clearBtn = UIUtils.createSecondaryButton("Clear");
+        JButton cancelBtn = UIUtils.createDangerButton("Cancel");
+        JButton clearBtn = UIUtils.createSecondaryButton("Clear Form");
 
         bookBtn.addActionListener(e -> bookAppointment());
         updateBtn.addActionListener(e -> updateAppointment());
@@ -120,7 +112,8 @@ public class AppointmentPanel extends JPanel {
 
         gbc.gridy = 2;
         gbc.gridx = 0;
-        gbc.gridwidth = 6;
+        gbc.gridwidth = 3;
+        gbc.insets = new Insets(10, 8, 2, 8);
         formCard.add(btnRow, gbc);
 
         // Table
@@ -133,22 +126,57 @@ public class AppointmentPanel extends JPanel {
         };
         appointmentTable = new JTable(tableModel);
         UIUtils.styleTable(appointmentTable);
+        appointmentTable.getColumnModel().getColumn(0).setMaxWidth(70);
+        appointmentTable.getColumnModel().getColumn(1).setMaxWidth(75);
+        appointmentTable.getColumnModel().getColumn(3).setMaxWidth(75);
+
+        // Color-coded status renderer
+        appointmentTable.getColumnModel().getColumn(7).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object value, boolean isSelected,
+                                                           boolean hasFocus, int row, int column) {
+                JLabel lbl = (JLabel) super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, column);
+                lbl.setFont(UIUtils.FONT_BOLD);
+                lbl.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+                String status = value != null ? value.toString() : "";
+                if (!isSelected) {
+                    lbl.setBackground(row % 2 == 0 ? Color.WHITE : UIUtils.TABLE_ALT_ROW);
+                }
+                if ("Completed".equals(status)) {
+                    lbl.setForeground(new Color(22, 163, 74));
+                } else if ("Cancelled".equals(status)) {
+                    lbl.setForeground(UIUtils.DANGER);
+                } else {
+                    lbl.setForeground(new Color(37, 99, 235));
+                }
+                return lbl;
+            }
+        });
+
         appointmentTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 populateFormFromSelection();
             }
         });
 
-        JPanel centerContainer = new JPanel(new BorderLayout(0, 14));
+        JPanel centerContainer = new JPanel(new BorderLayout(0, 16));
         centerContainer.setOpaque(false);
         centerContainer.add(formCard, BorderLayout.NORTH);
 
         JPanel tableCard = UIUtils.createCardPanel();
         tableCard.setLayout(new BorderLayout());
-        tableCard.add(new JScrollPane(appointmentTable), BorderLayout.CENTER);
+        tableCard.add(UIUtils.createStyledScrollPane(appointmentTable), BorderLayout.CENTER);
         centerContainer.add(tableCard, BorderLayout.CENTER);
 
         add(centerContainer, BorderLayout.CENTER);
+    }
+
+    private JPanel fieldGroup(String labelText, Component input) {
+        JPanel p = new JPanel(new BorderLayout(0, 4));
+        p.setOpaque(false);
+        p.add(UIUtils.createFormLabel(labelText), BorderLayout.NORTH);
+        p.add(input, BorderLayout.CENTER);
+        return p;
     }
 
     public void refreshData() {
@@ -205,7 +233,7 @@ public class AppointmentPanel extends JPanel {
                 refreshData();
             }
         } catch (IllegalArgumentException ex) {
-            UIUtils.showError(this, "Invalid date or input. Use YYYY-MM-DD format (e.g., 2026-12-20).");
+            UIUtils.showError(this, "Invalid date format. Use YYYY-MM-DD (e.g., 2026-12-20).");
         } catch (SQLException ex) {
             UIUtils.showError(this, "Database error while booking appointment: " + ex.getMessage());
         }
@@ -213,7 +241,7 @@ public class AppointmentPanel extends JPanel {
 
     private void updateAppointment() {
         if (idField.getText().trim().isEmpty()) {
-            UIUtils.showError(this, "Select an appointment from the table to update.");
+            UIUtils.showError(this, "Select an appointment from the table first.");
             return;
         }
         Patient patient = (Patient) patientCombo.getSelectedItem();
@@ -233,7 +261,7 @@ public class AppointmentPanel extends JPanel {
             appt.setAppointmentId(Integer.parseInt(idField.getText().trim()));
 
             if (appointmentDAO.updateAppointment(appt)) {
-                UIUtils.showSuccess(this, "Appointment updated successfully.");
+                UIUtils.showSuccess(this, "Appointment #" + appt.getAppointmentId() + " updated.");
                 clearForm();
                 refreshData();
             }
@@ -246,11 +274,11 @@ public class AppointmentPanel extends JPanel {
 
     private void changeSelectedStatus(String newStatus) {
         if (idField.getText().trim().isEmpty()) {
-            UIUtils.showError(this, "Please select an appointment from the table first.");
+            UIUtils.showError(this, "Select an appointment from the table first.");
             return;
         }
         int id = Integer.parseInt(idField.getText().trim());
-        if (newStatus.equals("Cancelled") && !UIUtils.confirm(this, "Cancel Appointment #" + id + "?")) {
+        if ("Cancelled".equals(newStatus) && !UIUtils.confirm(this, "Cancel Appointment #" + id + "?")) {
             return;
         }
         try {

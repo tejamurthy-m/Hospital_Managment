@@ -14,6 +14,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.sql.SQLException;
@@ -38,9 +39,9 @@ public class DashboardHomePanel extends JPanel {
     private final StatCard totalRevenueCard;
 
     public DashboardHomePanel(User currentUser, Consumer<String> onNavigate) {
-        setLayout(new BorderLayout(0, 20));
+        setLayout(new BorderLayout(0, 22));
         setBackground(UIUtils.BG_LIGHT);
-        setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+        setBorder(BorderFactory.createEmptyBorder(26, 28, 26, 28));
 
         // Top Welcome Header
         JPanel headerPanel = new JPanel(new BorderLayout());
@@ -49,11 +50,11 @@ public class DashboardHomePanel extends JPanel {
         JPanel welcomeBox = new JPanel(new GridLayout(2, 1, 0, 4));
         welcomeBox.setOpaque(false);
 
-        JLabel welcomeLabel = new JLabel("Welcome back, " + currentUser.getUsername() + "!");
-        welcomeLabel.setFont(UIUtils.FONT_TITLE);
+        JLabel welcomeLabel = new JLabel("Welcome back, " + currentUser.getUsername());
+        welcomeLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
         welcomeLabel.setForeground(UIUtils.TEXT_DARK);
 
-        JLabel subLabel = new JLabel("Here is today's live overview of hospital operations.");
+        JLabel subLabel = new JLabel("Live hospital overview powered by MySQL");
         subLabel.setFont(UIUtils.FONT_REGULAR);
         subLabel.setForeground(UIUtils.TEXT_MUTED);
 
@@ -61,45 +62,49 @@ public class DashboardHomePanel extends JPanel {
         welcomeBox.add(subLabel);
         headerPanel.add(welcomeBox, BorderLayout.WEST);
 
-        String formattedDate = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy"));
+        JPanel rightHeader = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 0));
+        rightHeader.setOpaque(false);
+
+        String formattedDate = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, dd MMM yyyy"));
         JLabel dateLabel = new JLabel(formattedDate);
         dateLabel.setFont(UIUtils.FONT_BOLD);
-        dateLabel.setForeground(UIUtils.NAVY);
-        headerPanel.add(dateLabel, BorderLayout.EAST);
+        dateLabel.setForeground(UIUtils.TEXT_MUTED);
+
+        JButton refreshBtn = UIUtils.createNavyButton("Refresh");
+        refreshBtn.addActionListener(e -> refreshData());
+
+        rightHeader.add(dateLabel);
+        rightHeader.add(refreshBtn);
+        headerPanel.add(rightHeader, BorderLayout.EAST);
 
         add(headerPanel, BorderLayout.NORTH);
 
-        // Center Content: KPI Cards + Quick Navigation Cards
-        JPanel centerPanel = new JPanel(new BorderLayout(0, 24));
+        // Center Content: 3+2 KPI Rows + Quick Actions
+        JPanel centerPanel = new JPanel(new BorderLayout(0, 26));
         centerPanel.setOpaque(false);
 
-        JPanel statsGrid = new JPanel(new GridLayout(2, 3, 16, 16));
-        statsGrid.setOpaque(false);
+        JPanel statsContainer = new JPanel(new GridLayout(2, 1, 0, 16));
+        statsContainer.setOpaque(false);
 
+        JPanel topStatsRow = new JPanel(new GridLayout(1, 3, 16, 0));
+        topStatsRow.setOpaque(false);
         totalPatientsCard = new StatCard("Total Patients", "0", UIUtils.TEAL);
         totalDoctorsCard = new StatCard("Total Doctors", "0", new Color(14, 165, 233));
         totalAppointmentsCard = new StatCard("Total Appointments", "0", new Color(99, 102, 241));
+        topStatsRow.add(totalPatientsCard);
+        topStatsRow.add(totalDoctorsCard);
+        topStatsRow.add(totalAppointmentsCard);
+
+        JPanel bottomStatsRow = new JPanel(new GridLayout(1, 2, 16, 0));
+        bottomStatsRow.setOpaque(false);
         completedAppointmentsCard = new StatCard("Completed Appointments", "0", new Color(22, 163, 74));
         totalRevenueCard = new StatCard("Total Billing Revenue", "Rs. 0.00", new Color(234, 88, 12));
+        bottomStatsRow.add(completedAppointmentsCard);
+        bottomStatsRow.add(totalRevenueCard);
 
-        statsGrid.add(totalPatientsCard);
-        statsGrid.add(totalDoctorsCard);
-        statsGrid.add(totalAppointmentsCard);
-        statsGrid.add(completedAppointmentsCard);
-        statsGrid.add(totalRevenueCard);
-
-        JPanel refreshCard = UIUtils.createCardPanel();
-        refreshCard.setLayout(new BorderLayout(0, 8));
-        JLabel syncTitle = new JLabel("Live MySQL Sync");
-        syncTitle.setFont(UIUtils.FONT_SUBTITLE);
-        syncTitle.setForeground(UIUtils.TEXT_DARK);
-        JButton refreshBtn = UIUtils.createNavyButton("Refresh Statistics");
-        refreshBtn.addActionListener(e -> refreshData());
-        refreshCard.add(syncTitle, BorderLayout.NORTH);
-        refreshCard.add(refreshBtn, BorderLayout.SOUTH);
-        statsGrid.add(refreshCard);
-
-        centerPanel.add(statsGrid, BorderLayout.NORTH);
+        statsContainer.add(topStatsRow);
+        statsContainer.add(bottomStatsRow);
+        centerPanel.add(statsContainer, BorderLayout.NORTH);
 
         // Quick Navigation Section
         JPanel quickNavSection = new JPanel(new BorderLayout(0, 12));
@@ -112,13 +117,13 @@ public class DashboardHomePanel extends JPanel {
 
         JPanel quickGrid = new JPanel(new GridLayout(1, 4, 16, 16));
         quickGrid.setOpaque(false);
-        quickGrid.add(createQuickCard("Register Patient", "Add or search patient records", "Open Patients",
+        quickGrid.add(createQuickCard("Patients", "Register, update, or search patient records", "Open Patients",
                 () -> onNavigate.accept("PATIENTS")));
-        quickGrid.add(createQuickCard("Manage Doctors", "Add doctors & consultation fees", "Open Doctors",
+        quickGrid.add(createQuickCard("Doctors", "Manage doctor profiles and fees", "Open Doctors",
                 () -> onNavigate.accept("DOCTORS")));
-        quickGrid.add(createQuickCard("Book Appointment", "Schedule or update visits", "Open Appointments",
+        quickGrid.add(createQuickCard("Appointments", "Schedule, complete, or cancel visits", "Open Appointments",
                 () -> onNavigate.accept("APPOINTMENTS")));
-        quickGrid.add(createQuickCard("Generate Bill", "Create & print patient receipts", "Open Billing",
+        quickGrid.add(createQuickCard("Billing", "Generate invoices and print receipts", "Open Billing",
                 () -> onNavigate.accept("BILLING")));
 
         quickNavSection.add(quickGrid, BorderLayout.CENTER);
@@ -129,15 +134,15 @@ public class DashboardHomePanel extends JPanel {
 
     private JPanel createQuickCard(String title, String description, String btnText, Runnable action) {
         JPanel card = UIUtils.createCardPanel();
-        card.setLayout(new BorderLayout(0, 10));
+        card.setLayout(new BorderLayout(0, 14));
 
-        JPanel text = new JPanel(new GridLayout(2, 1, 0, 4));
+        JPanel text = new JPanel(new GridLayout(2, 1, 0, 6));
         text.setOpaque(false);
         JLabel t = new JLabel(title);
         t.setFont(UIUtils.FONT_SUBTITLE);
         t.setForeground(UIUtils.TEXT_DARK);
         JLabel d = new JLabel("<html>" + description + "</html>");
-        d.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        d.setFont(UIUtils.FONT_SMALL);
         d.setForeground(UIUtils.TEXT_MUTED);
         text.add(t);
         text.add(d);

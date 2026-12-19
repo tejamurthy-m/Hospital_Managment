@@ -11,8 +11,13 @@ import javax.swing.UIManager;
 public class Main {
 
     public static void main(String[] args) {
+        // Enable crisp anti-aliased text on Windows
+        System.setProperty("awt.useSystemAAFontSettings", "on");
+        System.setProperty("swing.aatext", "true");
+
         try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            // Cross-platform L&F ensures custom button, table header, and card colors render accurately on Windows
+            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
         } catch (Exception ignored) {
             // Fall back to default Swing Look and Feel
         }

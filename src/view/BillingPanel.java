@@ -18,8 +18,12 @@ import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -30,7 +34,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 
 /**
- * Module 5B: Billing Management (Generate Bill, Calculate Total, View History, Print Receipt).
+ * Module 5B: Billing Management with auto-total calculation and printable receipts.
  */
 public class BillingPanel extends JPanel {
 
@@ -49,9 +53,9 @@ public class BillingPanel extends JPanel {
     private ArrayList<Bill> loadedBills = new ArrayList<>();
 
     public BillingPanel() {
-        setLayout(new BorderLayout(0, 16));
+        setLayout(new BorderLayout(0, 18));
         setBackground(UIUtils.BG_LIGHT);
-        setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+        setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
 
         JLabel title = new JLabel("Billing & Receipt Management");
         title.setFont(UIUtils.FONT_TITLE);
@@ -64,55 +68,51 @@ public class BillingPanel extends JPanel {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(6, 8, 6, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.anchor = GridBagConstraints.WEST;
 
         patientNameField.setEditable(false);
         patientNameField.setBackground(UIUtils.BG_LIGHT);
         consultationFeeField.setEditable(false);
         consultationFeeField.setBackground(UIUtils.BG_LIGHT);
         totalAmountField.setEditable(false);
-        totalAmountField.setBackground(new ColorHighlightHelper().totalBg());
+        totalAmountField.setBackground(UIUtils.TEAL_SOFT);
         totalAmountField.setFont(UIUtils.FONT_BOLD);
         additionalChargesField.setText("0.00");
 
-        appointmentCombo.setFont(UIUtils.FONT_REGULAR);
+        // Auto-calculate total as user types additional charges
+        additionalChargesField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { updateTotalSilently(); }
+            @Override public void removeUpdate(DocumentEvent e) { updateTotalSilently(); }
+            @Override public void changedUpdate(DocumentEvent e) { updateTotalSilently(); }
+        });
+
+        UIUtils.styleComboBox(appointmentCombo);
         appointmentCombo.addActionListener(e -> onAppointmentSelected());
 
-        // Row 0
         gbc.gridy = 0;
-        gbc.gridx = 0; formCard.add(UIUtils.createFormLabel("Select Appointment *"), gbc);
-        gbc.gridx = 1; gbc.gridwidth = 3; formCard.add(appointmentCombo, gbc);
+        gbc.weightx = 2.0; gbc.gridx = 0; gbc.gridwidth = 2; formCard.add(fieldGroup("SELECT UNBILLED APPOINTMENT *", appointmentCombo), gbc);
         gbc.gridwidth = 1;
-        gbc.gridx = 4; formCard.add(UIUtils.createFormLabel("Patient"), gbc);
-        gbc.gridx = 5; formCard.add(patientNameField, gbc);
+        gbc.weightx = 1.0; gbc.gridx = 2; formCard.add(fieldGroup("PATIENT NAME", patientNameField), gbc);
 
-        // Row 1
         gbc.gridy = 1;
-        gbc.gridx = 0; formCard.add(UIUtils.createFormLabel("Consultation Fee (Rs.)"), gbc);
-        gbc.gridx = 1; formCard.add(consultationFeeField, gbc);
-        gbc.gridx = 2; formCard.add(UIUtils.createFormLabel("Additional Charges (Rs.)"), gbc);
-        gbc.gridx = 3; formCard.add(additionalChargesField, gbc);
-        gbc.gridx = 4; formCard.add(UIUtils.createFormLabel("Total Amount (Rs.)"), gbc);
-        gbc.gridx = 5; formCard.add(totalAmountField, gbc);
+        gbc.weightx = 1.0; gbc.gridx = 0; formCard.add(fieldGroup("CONSULTATION FEE (RS.)", consultationFeeField), gbc);
+        gbc.weightx = 1.0; gbc.gridx = 1; formCard.add(fieldGroup("ADDITIONAL CHARGES (RS.)", additionalChargesField), gbc);
+        gbc.weightx = 1.0; gbc.gridx = 2; formCard.add(fieldGroup("TOTAL AMOUNT (RS.)", totalAmountField), gbc);
 
-        // Row 2: Buttons
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         btnRow.setOpaque(false);
-        JButton calcBtn = UIUtils.createSecondaryButton("Calculate Total");
         JButton generateBtn = UIUtils.createPrimaryButton("Generate & Save Bill");
         JButton receiptBtn = UIUtils.createNavyButton("View / Print Receipt");
 
-        calcBtn.addActionListener(e -> updateTotalField());
         generateBtn.addActionListener(e -> generateAndSaveBill());
         receiptBtn.addActionListener(e -> openSelectedReceipt());
 
-        btnRow.add(calcBtn);
         btnRow.add(generateBtn);
         btnRow.add(receiptBtn);
 
         gbc.gridy = 2;
         gbc.gridx = 0;
-        gbc.gridwidth = 6;
+        gbc.gridwidth = 3;
+        gbc.insets = new Insets(10, 8, 2, 8);
         formCard.add(btnRow, gbc);
 
         // Bills History Table
@@ -125,23 +125,27 @@ public class BillingPanel extends JPanel {
         };
         billTable = new JTable(tableModel);
         UIUtils.styleTable(billTable);
+        billTable.getColumnModel().getColumn(0).setMaxWidth(65);
+        billTable.getColumnModel().getColumn(1).setMaxWidth(65);
 
-        JPanel centerContainer = new JPanel(new BorderLayout(0, 14));
+        JPanel centerContainer = new JPanel(new BorderLayout(0, 16));
         centerContainer.setOpaque(false);
         centerContainer.add(formCard, BorderLayout.NORTH);
 
         JPanel tableCard = UIUtils.createCardPanel();
         tableCard.setLayout(new BorderLayout());
-        tableCard.add(new JScrollPane(billTable), BorderLayout.CENTER);
+        tableCard.add(UIUtils.createStyledScrollPane(billTable), BorderLayout.CENTER);
         centerContainer.add(tableCard, BorderLayout.CENTER);
 
         add(centerContainer, BorderLayout.CENTER);
     }
 
-    private static class ColorHighlightHelper {
-        java.awt.Color totalBg() {
-            return new java.awt.Color(240, 253, 250);
-        }
+    private JPanel fieldGroup(String labelText, Component input) {
+        JPanel p = new JPanel(new BorderLayout(0, 4));
+        p.setOpaque(false);
+        p.add(UIUtils.createFormLabel(labelText), BorderLayout.NORTH);
+        p.add(input, BorderLayout.CENTER);
+        return p;
     }
 
     public void refreshData() {
@@ -183,22 +187,24 @@ public class BillingPanel extends JPanel {
         try {
             double fee = billDAO.getConsultationFeeForAppointment(selected.getAppointmentId());
             consultationFeeField.setText(String.format("%.2f", fee));
-            updateTotalField();
+            updateTotalSilently();
         } catch (SQLException ex) {
             UIUtils.showError(this, "Could not fetch consultation fee: " + ex.getMessage());
         }
     }
 
-    private void updateTotalField() {
+    private void updateTotalSilently() {
         try {
             double fee = Double.parseDouble(consultationFeeField.getText().trim());
-            double additional = Double.parseDouble(additionalChargesField.getText().trim());
-            double total = billingService.calculateTotal(fee, additional);
-            totalAmountField.setText(String.format("%.2f", total));
+            String addText = additionalChargesField.getText().trim();
+            double additional = addText.isEmpty() ? 0.0 : Double.parseDouble(addText);
+            if (additional < 0) {
+                totalAmountField.setText("Invalid");
+                return;
+            }
+            totalAmountField.setText(String.format("%.2f", billingService.calculateTotal(fee, additional)));
         } catch (NumberFormatException ex) {
-            UIUtils.showError(this, "Enter a valid numeric amount for Additional Charges.");
-        } catch (IllegalArgumentException ex) {
-            UIUtils.showError(this, ex.getMessage());
+            totalAmountField.setText("Invalid");
         }
     }
 
@@ -228,25 +234,27 @@ public class BillingPanel extends JPanel {
     private void openSelectedReceipt() {
         int row = billTable.getSelectedRow();
         if (row < 0 || row >= loadedBills.size()) {
-            UIUtils.showError(this, "Please select a bill from the table to view or print its receipt.");
+            UIUtils.showError(this, "Select a bill row from the table to view or print its receipt.");
             return;
         }
         showReceiptDialog(loadedBills.get(row));
     }
 
     private void showReceiptDialog(Bill bill) {
-        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Bill Summary - #" + bill.getBillId());
-        dialog.setSize(440, 400);
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Bill Receipt - #" + bill.getBillId());
+        dialog.setSize(450, 420);
         dialog.setLocationRelativeTo(this);
         dialog.setLayout(new BorderLayout(0, 10));
+        dialog.getContentPane().setBackground(Color.WHITE);
 
         JTextArea area = new JTextArea(bill.toSummaryText());
         area.setFont(new Font("Consolas", Font.PLAIN, 13));
         area.setEditable(false);
-        area.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        area.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         dialog.add(new JScrollPane(area), BorderLayout.CENTER);
 
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 12));
+        btnPanel.setBackground(Color.WHITE);
         JButton printBtn = UIUtils.createPrimaryButton("Print Receipt");
         JButton closeBtn = UIUtils.createSecondaryButton("Close");
 
