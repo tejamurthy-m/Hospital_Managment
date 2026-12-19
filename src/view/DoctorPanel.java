@@ -14,6 +14,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -22,13 +23,15 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 
 /**
- * Module 4: Doctor Management with stacked form layout, live search, and CRUD.
+ * Module 4: Doctor Management (no manual ID input in form; auto-generated in MySQL).
  */
 public class DoctorPanel extends JPanel {
 
     private final DoctorDAO doctorDAO = new DoctorDAO();
 
-    private final JTextField idField = UIUtils.createStyledTextField(6);
+    private Integer selectedDoctorId = null;
+    private final JLabel modeLabel = new JLabel("Adding New Doctor");
+
     private final JTextField nameField = UIUtils.createStyledTextField(16);
     private final JTextField specializationField = UIUtils.createStyledTextField(16);
     private final JTextField phoneField = UIUtils.createStyledTextField(12);
@@ -73,24 +76,28 @@ public class DoctorPanel extends JPanel {
 
         add(topBar, BorderLayout.NORTH);
 
-        // Form Card
+        // Form Card (Clean 2x2 grid without ID field)
         JPanel formCard = UIUtils.createCardPanel();
         formCard.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(6, 8, 6, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        idField.setEditable(false);
-        idField.setBackground(UIUtils.BG_LIGHT);
+        gbc.weightx = 1.0;
 
         gbc.gridy = 0;
-        gbc.weightx = 0.4; gbc.gridx = 0; formCard.add(fieldGroup("DOCTOR ID", idField), gbc);
-        gbc.weightx = 1.2; gbc.gridx = 1; formCard.add(fieldGroup("DOCTOR NAME *", nameField), gbc);
-        gbc.weightx = 1.0; gbc.gridx = 2; formCard.add(fieldGroup("SPECIALIZATION *", specializationField), gbc);
+        gbc.gridx = 0; formCard.add(fieldGroup("DOCTOR NAME *", nameField), gbc);
+        gbc.gridx = 1; formCard.add(fieldGroup("SPECIALIZATION *", specializationField), gbc);
 
         gbc.gridy = 1;
-        gbc.weightx = 0.8; gbc.gridx = 0; formCard.add(fieldGroup("PHONE (10 DIGITS) *", phoneField), gbc);
-        gbc.weightx = 0.8; gbc.gridx = 1; formCard.add(fieldGroup("CONSULTATION FEE (RS.) *", feeField), gbc);
+        gbc.gridx = 0; formCard.add(fieldGroup("PHONE (10 DIGITS) *", phoneField), gbc);
+        gbc.gridx = 1; formCard.add(fieldGroup("CONSULTATION FEE (RS.) *", feeField), gbc);
+
+        JPanel actionBar = new JPanel(new BorderLayout());
+        actionBar.setOpaque(false);
+
+        modeLabel.setFont(UIUtils.FONT_SMALL);
+        modeLabel.setForeground(UIUtils.TEAL_DARK);
+        actionBar.add(modeLabel, BorderLayout.WEST);
 
         JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         btnRow.setOpaque(false);
@@ -108,10 +115,13 @@ public class DoctorPanel extends JPanel {
         btnRow.add(updateBtn);
         btnRow.add(deleteBtn);
         btnRow.add(clearBtn);
+        actionBar.add(btnRow, BorderLayout.EAST);
 
-        gbc.gridx = 2;
-        gbc.anchor = GridBagConstraints.SOUTH;
-        formCard.add(btnRow, gbc);
+        gbc.gridy = 2;
+        gbc.gridx = 0;
+        gbc.gridwidth = 2;
+        gbc.insets = new Insets(10, 8, 2, 8);
+        formCard.add(actionBar, gbc);
 
         // Table
         String[] columns = {"ID", "Doctor Name", "Specialization", "Phone", "Consultation Fee (Rs.)"};
@@ -142,7 +152,7 @@ public class DoctorPanel extends JPanel {
         add(centerContainer, BorderLayout.CENTER);
     }
 
-    private JPanel fieldGroup(String labelText, java.awt.Component input) {
+    private JPanel fieldGroup(String labelText, Component input) {
         JPanel p = new JPanel(new BorderLayout(0, 4));
         p.setOpaque(false);
         p.add(UIUtils.createFormLabel(labelText), BorderLayout.NORTH);
@@ -186,7 +196,7 @@ public class DoctorPanel extends JPanel {
     }
 
     private void updateDoctor() {
-        if (idField.getText().trim().isEmpty()) {
+        if (selectedDoctorId == null) {
             UIUtils.showError(this, "Select a doctor row from the table first.");
             return;
         }
@@ -207,16 +217,15 @@ public class DoctorPanel extends JPanel {
     }
 
     private void deleteDoctor() {
-        if (idField.getText().trim().isEmpty()) {
+        if (selectedDoctorId == null) {
             UIUtils.showError(this, "Select a doctor row from the table first.");
             return;
         }
-        int id = Integer.parseInt(idField.getText().trim());
-        if (!UIUtils.confirm(this, "Delete Doctor #" + id + "? Related appointments will also be removed.")) {
+        if (!UIUtils.confirm(this, "Delete Doctor #" + selectedDoctorId + "? Related appointments will also be removed.")) {
             return;
         }
         try {
-            if (doctorDAO.deleteDoctor(id)) {
+            if (doctorDAO.deleteDoctor(selectedDoctorId)) {
                 UIUtils.showSuccess(this, "Doctor deleted.");
                 clearForm();
                 refreshData();
@@ -250,8 +259,8 @@ public class DoctorPanel extends JPanel {
                 phoneField.getText(),
                 fee
         );
-        if (includeId) {
-            d.setId(Integer.parseInt(idField.getText().trim()));
+        if (includeId && selectedDoctorId != null) {
+            d.setId(selectedDoctorId);
         }
         return d;
     }
@@ -261,7 +270,8 @@ public class DoctorPanel extends JPanel {
         if (row < 0) {
             return;
         }
-        idField.setText(tableModel.getValueAt(row, 0).toString());
+        selectedDoctorId = Integer.parseInt(tableModel.getValueAt(row, 0).toString());
+        modeLabel.setText("Editing Doctor #" + selectedDoctorId);
         nameField.setText(tableModel.getValueAt(row, 1).toString());
         specializationField.setText(tableModel.getValueAt(row, 2).toString());
         phoneField.setText(tableModel.getValueAt(row, 3).toString());
@@ -269,7 +279,8 @@ public class DoctorPanel extends JPanel {
     }
 
     private void clearForm() {
-        idField.setText("");
+        selectedDoctorId = null;
+        modeLabel.setText("Adding New Doctor");
         nameField.setText("");
         specializationField.setText("");
         phoneField.setText("");

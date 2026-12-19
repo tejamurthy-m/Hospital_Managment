@@ -1,5 +1,6 @@
 package view;
 
+import components.DatePickerDialog;
 import components.UIUtils;
 import dao.AppointmentDAO;
 import dao.DoctorDAO;
@@ -15,6 +16,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
@@ -30,7 +32,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 
 /**
- * Module 5A: Appointment Management with stacked form and color-coded status column.
+ * Module 5A: Appointment Management (no manual ID input; includes Calendar date picker).
  */
 public class AppointmentPanel extends JPanel {
 
@@ -38,7 +40,9 @@ public class AppointmentPanel extends JPanel {
     private final PatientDAO patientDAO = new PatientDAO();
     private final DoctorDAO doctorDAO = new DoctorDAO();
 
-    private final JTextField idField = UIUtils.createStyledTextField(6);
+    private Integer selectedAppointmentId = null;
+    private final JLabel modeLabel = new JLabel("Booking New Appointment");
+
     private final JComboBox<Patient> patientCombo = new JComboBox<>();
     private final JComboBox<Doctor> doctorCombo = new JComboBox<>();
     private final JTextField dateField = UIUtils.createStyledTextField(12);
@@ -63,32 +67,48 @@ public class AppointmentPanel extends JPanel {
         title.setForeground(UIUtils.TEXT_DARK);
         add(title, BorderLayout.NORTH);
 
-        // Form Card
+        // Form Card (Clean 2-column / 3-column layout without ID field)
         JPanel formCard = UIUtils.createCardPanel();
         formCard.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(6, 8, 6, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        idField.setEditable(false);
-        idField.setBackground(UIUtils.BG_LIGHT);
         dateField.setText(LocalDate.now().toString());
-        dateField.setToolTipText("Format: YYYY-MM-DD");
+        dateField.setEditable(false);
+        dateField.setBackground(Color.WHITE);
+
+        JButton pickDateBtn = UIUtils.createNavyButton("Calendar");
+        pickDateBtn.addActionListener(e -> openCalendarPicker());
+
+        JPanel datePickerGroup = new JPanel(new BorderLayout(6, 0));
+        datePickerGroup.setOpaque(false);
+        datePickerGroup.add(dateField, BorderLayout.CENTER);
+        datePickerGroup.add(pickDateBtn, BorderLayout.EAST);
 
         UIUtils.styleComboBox(patientCombo);
         UIUtils.styleComboBox(doctorCombo);
         UIUtils.styleComboBox(timeCombo);
         UIUtils.styleComboBox(statusCombo);
 
+        // Row 0: Patient + Doctor
         gbc.gridy = 0;
-        gbc.weightx = 0.4; gbc.gridx = 0; formCard.add(fieldGroup("APPT ID", idField), gbc);
-        gbc.weightx = 1.3; gbc.gridx = 1; formCard.add(fieldGroup("SELECT PATIENT *", patientCombo), gbc);
-        gbc.weightx = 1.3; gbc.gridx = 2; formCard.add(fieldGroup("SELECT DOCTOR *", doctorCombo), gbc);
+        gbc.weightx = 1.0; gbc.gridx = 0; formCard.add(fieldGroup("SELECT PATIENT *", patientCombo), gbc);
+        gbc.weightx = 1.0; gbc.gridx = 1; gbc.gridwidth = 2; formCard.add(fieldGroup("SELECT DOCTOR *", doctorCombo), gbc);
+        gbc.gridwidth = 1;
 
+        // Row 1: Date (with Calendar) + Time + Status
         gbc.gridy = 1;
-        gbc.weightx = 1.0; gbc.gridx = 0; formCard.add(fieldGroup("DATE (YYYY-MM-DD) *", dateField), gbc);
-        gbc.weightx = 1.0; gbc.gridx = 1; formCard.add(fieldGroup("TIME SLOT *", timeCombo), gbc);
-        gbc.weightx = 1.0; gbc.gridx = 2; formCard.add(fieldGroup("STATUS", statusCombo), gbc);
+        gbc.weightx = 1.0; gbc.gridx = 0; formCard.add(fieldGroup("APPOINTMENT DATE *", datePickerGroup), gbc);
+        gbc.weightx = 0.8; gbc.gridx = 1; formCard.add(fieldGroup("TIME SLOT *", timeCombo), gbc);
+        gbc.weightx = 0.8; gbc.gridx = 2; formCard.add(fieldGroup("STATUS", statusCombo), gbc);
+
+        JPanel actionBar = new JPanel(new BorderLayout());
+        actionBar.setOpaque(false);
+
+        modeLabel.setFont(UIUtils.FONT_SMALL);
+        modeLabel.setForeground(UIUtils.TEAL_DARK);
+        actionBar.add(modeLabel, BorderLayout.WEST);
 
         JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         btnRow.setOpaque(false);
@@ -109,12 +129,13 @@ public class AppointmentPanel extends JPanel {
         btnRow.add(completeBtn);
         btnRow.add(cancelBtn);
         btnRow.add(clearBtn);
+        actionBar.add(btnRow, BorderLayout.EAST);
 
         gbc.gridy = 2;
         gbc.gridx = 0;
         gbc.gridwidth = 3;
         gbc.insets = new Insets(10, 8, 2, 8);
-        formCard.add(btnRow, gbc);
+        formCard.add(actionBar, gbc);
 
         // Table
         String[] columns = {"Appt ID", "Patient ID", "Patient Name", "Doctor ID", "Doctor Name", "Date", "Time", "Status"};
@@ -169,6 +190,19 @@ public class AppointmentPanel extends JPanel {
         centerContainer.add(tableCard, BorderLayout.CENTER);
 
         add(centerContainer, BorderLayout.CENTER);
+    }
+
+    private void openCalendarPicker() {
+        LocalDate initial;
+        try {
+            initial = LocalDate.parse(dateField.getText().trim());
+        } catch (Exception ex) {
+            initial = LocalDate.now();
+        }
+        LocalDate picked = DatePickerDialog.pickDate(SwingUtilities.getWindowAncestor(this), initial);
+        if (picked != null) {
+            dateField.setText(picked.toString());
+        }
     }
 
     private JPanel fieldGroup(String labelText, Component input) {
@@ -233,15 +267,15 @@ public class AppointmentPanel extends JPanel {
                 refreshData();
             }
         } catch (IllegalArgumentException ex) {
-            UIUtils.showError(this, "Invalid date format. Use YYYY-MM-DD (e.g., 2026-12-20).");
+            UIUtils.showError(this, "Please pick a valid appointment date using the Calendar.");
         } catch (SQLException ex) {
             UIUtils.showError(this, "Database error while booking appointment: " + ex.getMessage());
         }
     }
 
     private void updateAppointment() {
-        if (idField.getText().trim().isEmpty()) {
-            UIUtils.showError(this, "Select an appointment from the table first.");
+        if (selectedAppointmentId == null) {
+            UIUtils.showError(this, "Select an appointment row from the table first.");
             return;
         }
         Patient patient = (Patient) patientCombo.getSelectedItem();
@@ -258,7 +292,7 @@ public class AppointmentPanel extends JPanel {
                     (String) timeCombo.getSelectedItem(),
                     (String) statusCombo.getSelectedItem()
             );
-            appt.setAppointmentId(Integer.parseInt(idField.getText().trim()));
+            appt.setAppointmentId(selectedAppointmentId);
 
             if (appointmentDAO.updateAppointment(appt)) {
                 UIUtils.showSuccess(this, "Appointment #" + appt.getAppointmentId() + " updated.");
@@ -266,24 +300,23 @@ public class AppointmentPanel extends JPanel {
                 refreshData();
             }
         } catch (IllegalArgumentException ex) {
-            UIUtils.showError(this, "Invalid date format. Use YYYY-MM-DD.");
+            UIUtils.showError(this, "Please pick a valid appointment date using the Calendar.");
         } catch (SQLException ex) {
             UIUtils.showError(this, "Database error while updating appointment: " + ex.getMessage());
         }
     }
 
     private void changeSelectedStatus(String newStatus) {
-        if (idField.getText().trim().isEmpty()) {
-            UIUtils.showError(this, "Select an appointment from the table first.");
+        if (selectedAppointmentId == null) {
+            UIUtils.showError(this, "Select an appointment row from the table first.");
             return;
         }
-        int id = Integer.parseInt(idField.getText().trim());
-        if ("Cancelled".equals(newStatus) && !UIUtils.confirm(this, "Cancel Appointment #" + id + "?")) {
+        if ("Cancelled".equals(newStatus) && !UIUtils.confirm(this, "Cancel Appointment #" + selectedAppointmentId + "?")) {
             return;
         }
         try {
-            if (appointmentDAO.updateStatus(id, newStatus)) {
-                UIUtils.showSuccess(this, "Appointment #" + id + " marked as " + newStatus + ".");
+            if (appointmentDAO.updateStatus(selectedAppointmentId, newStatus)) {
+                UIUtils.showSuccess(this, "Appointment #" + selectedAppointmentId + " marked as " + newStatus + ".");
                 clearForm();
                 refreshData();
             }
@@ -297,7 +330,8 @@ public class AppointmentPanel extends JPanel {
         if (row < 0) {
             return;
         }
-        idField.setText(tableModel.getValueAt(row, 0).toString());
+        selectedAppointmentId = Integer.parseInt(tableModel.getValueAt(row, 0).toString());
+        modeLabel.setText("Editing Appointment #" + selectedAppointmentId);
         int patientId = Integer.parseInt(tableModel.getValueAt(row, 1).toString());
         int doctorId = Integer.parseInt(tableModel.getValueAt(row, 3).toString());
         dateField.setText(tableModel.getValueAt(row, 5).toString());
@@ -327,7 +361,8 @@ public class AppointmentPanel extends JPanel {
     }
 
     private void clearForm() {
-        idField.setText("");
+        selectedAppointmentId = null;
+        modeLabel.setText("Booking New Appointment");
         dateField.setText(LocalDate.now().toString());
         timeCombo.setSelectedIndex(0);
         statusCombo.setSelectedIndex(0);

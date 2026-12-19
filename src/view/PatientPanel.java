@@ -15,22 +15,24 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.GridLayout;
 import java.awt.Insets;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
 /**
- * Module 3: Patient Management with clean stacked form, live search, and CRUD.
+ * Module 3: Patient Management (no manual ID input in form; auto-generated in MySQL).
  */
 public class PatientPanel extends JPanel {
 
     private final PatientDAO patientDAO = new PatientDAO();
 
-    private final JTextField idField = UIUtils.createStyledTextField(6);
+    private Integer selectedPatientId = null;
+    private final JLabel modeLabel = new JLabel("Adding New Patient");
+
     private final JTextField nameField = UIUtils.createStyledTextField(16);
     private final JTextField ageField = UIUtils.createStyledTextField(6);
     private final JComboBox<String> genderBox = new JComboBox<>(new String[]{"Male", "Female", "Other"});
@@ -70,37 +72,38 @@ public class PatientPanel extends JPanel {
             searchField.setText("");
             refreshData();
         });
-        JLabel searchLbl = UIUtils.createFormLabel("Search (ID / Name):");
-        searchPanel.add(searchLbl);
+        searchPanel.add(UIUtils.createFormLabel("Search (ID / Name):"));
         searchPanel.add(searchField);
         searchPanel.add(resetBtn);
         topBar.add(searchPanel, BorderLayout.EAST);
 
         add(topBar, BorderLayout.NORTH);
 
-        // Form Card (Clean 2-row GridBag with labels above inputs)
+        // Form Card (Clean 3-column layout without ID field)
         JPanel formCard = UIUtils.createCardPanel();
         formCard.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(6, 8, 6, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1.0;
 
-        idField.setEditable(false);
-        idField.setBackground(UIUtils.BG_LIGHT);
         UIUtils.styleComboBox(genderBox);
 
         gbc.gridy = 0;
-        gbc.weightx = 0.4; gbc.gridx = 0; formCard.add(fieldGroup("PATIENT ID", idField), gbc);
-        gbc.weightx = 1.2; gbc.gridx = 1; formCard.add(fieldGroup("FULL NAME *", nameField), gbc);
-        gbc.weightx = 0.4; gbc.gridx = 2; formCard.add(fieldGroup("AGE *", ageField), gbc);
-        gbc.weightx = 0.6; gbc.gridx = 3; formCard.add(fieldGroup("GENDER *", genderBox), gbc);
+        gbc.weightx = 1.4; gbc.gridx = 0; formCard.add(fieldGroup("FULL NAME *", nameField), gbc);
+        gbc.weightx = 0.5; gbc.gridx = 1; formCard.add(fieldGroup("AGE *", ageField), gbc);
+        gbc.weightx = 0.8; gbc.gridx = 2; formCard.add(fieldGroup("GENDER *", genderBox), gbc);
 
         gbc.gridy = 1;
-        gbc.weightx = 0.8; gbc.gridx = 0; formCard.add(fieldGroup("PHONE (10 DIGITS) *", phoneField), gbc);
+        gbc.weightx = 0.9; gbc.gridx = 0; formCard.add(fieldGroup("PHONE (10 DIGITS) *", phoneField), gbc);
         gbc.weightx = 1.0; gbc.gridx = 1; formCard.add(fieldGroup("MEDICAL COMPLAINT *", diseaseField), gbc);
-        gbc.weightx = 1.4; gbc.gridx = 2; gbc.gridwidth = 2; formCard.add(fieldGroup("ADDRESS *", addressField), gbc);
-        gbc.gridwidth = 1;
+        gbc.weightx = 1.3; gbc.gridx = 2; formCard.add(fieldGroup("ADDRESS *", addressField), gbc);
+
+        JPanel actionBar = new JPanel(new BorderLayout());
+        actionBar.setOpaque(false);
+
+        modeLabel.setFont(UIUtils.FONT_SMALL);
+        modeLabel.setForeground(UIUtils.TEAL_DARK);
+        actionBar.add(modeLabel, BorderLayout.WEST);
 
         JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         btnRow.setOpaque(false);
@@ -118,12 +121,13 @@ public class PatientPanel extends JPanel {
         btnRow.add(updateBtn);
         btnRow.add(deleteBtn);
         btnRow.add(clearBtn);
+        actionBar.add(btnRow, BorderLayout.EAST);
 
         gbc.gridy = 2;
         gbc.gridx = 0;
-        gbc.gridwidth = 4;
+        gbc.gridwidth = 3;
         gbc.insets = new Insets(10, 8, 2, 8);
-        formCard.add(btnRow, gbc);
+        formCard.add(actionBar, gbc);
 
         // Table Card
         String[] columns = {"ID", "Name", "Age", "Gender", "Phone", "Address", "Medical Complaint"};
@@ -156,7 +160,7 @@ public class PatientPanel extends JPanel {
         add(centerContainer, BorderLayout.CENTER);
     }
 
-    private JPanel fieldGroup(String labelText, java.awt.Component input) {
+    private JPanel fieldGroup(String labelText, Component input) {
         JPanel p = new JPanel(new BorderLayout(0, 4));
         p.setOpaque(false);
         p.add(UIUtils.createFormLabel(labelText), BorderLayout.NORTH);
@@ -200,7 +204,7 @@ public class PatientPanel extends JPanel {
     }
 
     private void updatePatient() {
-        if (idField.getText().trim().isEmpty()) {
+        if (selectedPatientId == null) {
             UIUtils.showError(this, "Select a patient row from the table first.");
             return;
         }
@@ -223,16 +227,15 @@ public class PatientPanel extends JPanel {
     }
 
     private void deletePatient() {
-        if (idField.getText().trim().isEmpty()) {
+        if (selectedPatientId == null) {
             UIUtils.showError(this, "Select a patient row from the table first.");
             return;
         }
-        int id = Integer.parseInt(idField.getText().trim());
-        if (!UIUtils.confirm(this, "Delete Patient #" + id + "? Related appointments and bills will also be removed.")) {
+        if (!UIUtils.confirm(this, "Delete Patient #" + selectedPatientId + "? Related appointments and bills will also be removed.")) {
             return;
         }
         try {
-            if (patientDAO.deletePatient(id)) {
+            if (patientDAO.deletePatient(selectedPatientId)) {
                 UIUtils.showSuccess(this, "Patient deleted.");
                 clearForm();
                 refreshData();
@@ -268,8 +271,8 @@ public class PatientPanel extends JPanel {
                 addressField.getText(),
                 diseaseField.getText()
         );
-        if (includeId) {
-            p.setId(Integer.parseInt(idField.getText().trim()));
+        if (includeId && selectedPatientId != null) {
+            p.setId(selectedPatientId);
         }
         return p;
     }
@@ -279,7 +282,8 @@ public class PatientPanel extends JPanel {
         if (row < 0) {
             return;
         }
-        idField.setText(tableModel.getValueAt(row, 0).toString());
+        selectedPatientId = Integer.parseInt(tableModel.getValueAt(row, 0).toString());
+        modeLabel.setText("Editing Patient #" + selectedPatientId);
         nameField.setText(tableModel.getValueAt(row, 1).toString());
         ageField.setText(tableModel.getValueAt(row, 2).toString());
         genderBox.setSelectedItem(tableModel.getValueAt(row, 3).toString());
@@ -289,7 +293,8 @@ public class PatientPanel extends JPanel {
     }
 
     private void clearForm() {
-        idField.setText("");
+        selectedPatientId = null;
+        modeLabel.setText("Adding New Patient");
         nameField.setText("");
         ageField.setText("");
         genderBox.setSelectedIndex(0);
