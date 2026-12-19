@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>City Care Hospital — Management System</title>
+  <style>
+    :root {
+      --navy: #1B2A4A;
+      --navy-hover: #283E6B;
+      --teal: #00897B;
+      --teal-hover: #00796B;
+      --blue: #0288D1;
+      --purple: #6A1B9A;
+      --green: #2E7D32;
+      --orange: #F57C00;
+      --danger: #D32F2F;
+      --bg: #F4F6F9;
+      --white: #FFFFFF;
+      --text: #212529;
+      --muted: #6C757D;
+      --border: #DAE0E6;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Login View */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1B2A4A 0%, #0F1A30 100%);
+      padding: 20px;
+    }
+    .login-card {
+      background: var(--white);
+      width: 100%;
+      max-width: 410px;
+      border-radius: 12px;
+      padding: 34px 30px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+    }
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--teal);
+      color: var(--white);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 20px;
+    }
+    .login-brand h1 { font-size: 20px; color: var(--navy); }
+    .login-brand p { font-size: 13px; color: var(--muted); }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      background: var(--white);
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(0, 137, 123, 0.14);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--white);
+      background: var(--teal);
+      transition: opacity 0.15s, transform 0.05s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: translateY(1px); }
+    .btn-navy { background: var(--navy); }
+    .btn-blue { background: var(--blue); }
+    .btn-danger { background: var(--danger); }
+    .btn-muted { background: #6C757D; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-block { width: 100%; padding: 11px; }
+
+    .demo-hint {
+      margin-top: 16px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .demo-links button {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--navy);
+      font-weight: 600;
+    }
+    .demo-links button:hover { background: #E9EEF4; }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 13px;
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: none;
+      min-height: 100vh;
+    }
+    .sidebar {
+      width: 245px;
+      background: var(--navy);
+      color: var(--white);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      flex-shrink: 0;
+    }
+    .sidebar-header {
+      padding: 4px 10px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 14px;
+    }
+    .sidebar-header h2 { font-size: 17px; letter-spacing: 0.2px; }
+    .sidebar-header span { font-size: 12px; color: #9FB3D1; }
+
+    .nav-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: #D5E0F0;
+      padding: 11px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-item:hover { background: var(--navy-hover); color: var(--white); }
+    .nav-item.active { background: var(--teal); color: var(--white); }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 26px 28px;
+      overflow-x: auto;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .page-header h1 { font-size: 22px; color: var(--text); }
+    .page-subtitle { font-size: 13px; color: var(--muted); }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      border-top: 4px solid var(--teal);
+    }
+    .stat-card .label { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .stat-card .value { font-size: 24px; font-weight: 700; margin-top: 6px; color: var(--text); }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+    .card h3 { font-size: 16px; margin-bottom: 14px; color: var(--text); }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .quick-btn {
+      text-align: left;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--teal);
+      border-radius: 6px;
+      padding: 16px;
+      cursor: pointer;
+    }
+    .quick-btn:hover { background: #EBF0F5; }
+    .quick-btn strong { display: block; font-size: 15px; color: var(--text); margin-bottom: 4px; }
+    .quick-btn span { font-size: 12px; color: var(--muted); }
+
+    /* Toolbar & Forms */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .search-box {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      max-width: 380px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th {
+      background: var(--navy);
+      color: var(--white);
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #EBEEF2;
+      vertical-align: middle;
+    }
+    tr:hover td { background: #F0F8F7; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-scheduled { background: #E3F2FD; color: #0277BD; }
+    .badge-completed { background: #E8F5E9; color: #2E7D32; }
+    .badge-cancelled { background: #FFEBEE; color: #C62828; }
+
+    .actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+
+    /* Receipt Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal {
+      background: var(--white);
+      border-radius: 10px;
+      max-width: 480px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+    }
+    .receipt-box {
+      font-family: "Consolas", "Courier New", monospace;
+      background: #F8FAFC;
+      border: 1px dashed var(--border);
+      padding: 16px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 14px 0;
+    }
+
+    @media (max-width: 768px) {
+      .app-shell { flex-direction: column; }
+      .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .sidebar-header { width: 100%; margin-bottom: 6px; padding-bottom: 10px; }
+      .nav-item { width: auto; }
+      .sidebar-footer { margin-top: 0; margin-left: auto; border-top: none; padding-top: 0; }
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #receiptModal, #receiptModal * { visibility: visible; }
+      #receiptModal { position: absolute; inset: 0; background: none; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-badge">+</div>
+        <div>
+          <h1>City Care Hospital</h1>
+          <p>Localhost Management Portal</p>
+        </div>
+      </div>
+
+      <div id="loginError" class="error-msg"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUser">Username</label>
+          <input id="loginUser" type="text" placeholder="Enter username" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input id="loginPass" type="password" placeholder="Enter password" required autocomplete="current-password" />
+        </div>
+        <button class="btn btn-block" type="submit">Sign In</button>
+      </form>
+
+      <div class="demo-hint">
+        <span>Demo accounts:</span>
+        <div class="demo-links">
+          <button type="button" onclick="fillDemo('admin','admin123')">admin (Full)</button>
+          <button type="button" onclick="fillDemo('staff','staff123')">staff (Limited)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appShell" class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>City Care HMS</h2>
+        <span id="currentUserLabel">Signed in</span>
+      </div>
+      <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+      <button class="nav-item" data-tab="patients" onclick="switchTab('patients')">Patients</button>
+      <button class="nav-item" data-tab="doctors" onclick="switchTab('doctors')">Doctors</button>
+      <button class="nav-item" data-tab="appointments" onclick="switchTab('appointments')">Appointments</button>
+      <button class="nav-item" data-tab="billing" onclick="switchTab('billing')">Billing &amp; Receipts</button>
+
+      <div class="sidebar-footer">
+        <button class="nav-item" onclick="logout()">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- DASHBOARD -->
+      <section id="tab-dashboard" class="tab-section">
+        <div class="page-header">
+          <div>
+            <h1 id="welcomeHeading">Welcome back</h1>
+            <p class="page-subtitle" id="todayLabel"></p>
+          </div>
+          <span class="badge badge-completed">Running on 127.0.0.1</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card" style="border-top-color: var(--teal);">
+            <div class="label">Total Patients</div>
+            <div class="value" id="statPatients">0</div>
+          </div>
+          <div class="stat-card" style="border-top-color: var(--blue);">
+            <div class="label">Total Doctors</div>
+            <div class="value" id="statDoctors">0</div>
+          </div>
+          <div class="stat-card" style="border-top-color: var(--purple);">
+            <div class="label">Total Appointments</div>
+            <div class="value" id="statAppointments">0</div>
+          </div>
+          <div class="stat-card" style="border-top-color: var(--green);">
+            <div class="label">Completed Appts</div>
+            <div class="value" id="statCompleted">0</div>
+          </div>
+          <div class="stat-card" style="border-top-color: var(--orange);">
+            <div class="label">Total Revenue</div>
+            <div class="value" id="statRevenue">Rs. 0.00</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Quick Navigation</h3>
+          <div class="quick-grid">
+            <button class="quick-btn" style="border-left-color: var(--teal);" onclick="switchTab('patients')">
+              <strong>Manage Patients</strong>
+              <span>Register, update, or search patient records</span>
+            </button>
+            <button class="quick-btn" style="border-left-color: var(--blue);" onclick="switchTab('doctors')">
+              <strong>Manage Doctors</strong>
+              <span>Add doctors, specializations, and fees</span>
+            </button>
+            <button class="quick-btn" style="border-left-color: var(--navy);" onclick="switchTab('appointments')">
+              <strong>Appointments</strong>
+              <span>Book, update, or cancel appointments</span>
+            </button>
+            <button class="quick-btn" style="border-left-color: var(--green);" onclick="switchTab('billing')">
+              <strong>Billing &amp; Receipts</strong>
+              <span>Generate bills and print summaries</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PATIENTS -->
+      <section id="tab-patients" class="tab-section" style="display:none;">
+        <div class="page-header">
+          <h1>Patient Management</h1>
+        </div>
+
+        <div class="card">
+          <h3 id="patientFormTitle">Add New Patient</h3>
+          <form id="patientForm" class="form-grid">
+            <input type="hidden" id="patientId" />
+            <div class="form-group">
+              <label>Full Name</label>
+              <input id="pName" required placeholder="e.g. Aarav Sharma" />
+            </div>
+            <div class="form-group">
+              <label>Age</label>
+              <input id="pAge" type="number" min="1" max="150" required placeholder="29" />
+            </div>
+            <div class="form-group">
+              <label>Gender</label>
+              <select id="pGender" required>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Phone</label>
+              <input id="pPhone" required placeholder="9876543210" />
+            </div>
+            <div class="form-group">
+              <label>Address</label>
+              <input id="pAddress" required placeholder="MG Road, Bengaluru" />
+            </div>
+            <div class="form-group">
+              <label>Disease / Symptoms</label>
+              <input id="pDisease" required placeholder="Seasonal Fever" />
+            </div>
+            <div class="form-group" style="display:flex; gap:8px;">
+              <button class="btn" type="submit" id="patientSubmitBtn">Save Patient</button>
+              <button class="btn btn-muted" type="button" id="patientCancelBtn" style="display:none;" onclick="resetPatientForm()">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <div class="search-box">
+              <input id="patientSearch" placeholder="Search by name, phone, or disease..." oninput="loadPatients()" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Name</th><th>Age</th><th>Gender</th><th>Phone</th><th>Address</th><th>Disease</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="patientsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- DOCTORS -->
+      <section id="tab-doctors" class="tab-section" style="display:none;">
+        <div class="page-header">
+          <h1>Doctor Management</h1>
+          <span id="doctorRoleNote" class="badge badge-scheduled" style="display:none;">Read-only for Staff</span>
+        </div>
+
+        <div class="card" id="doctorFormCard">
+          <h3 id="doctorFormTitle">Add New Doctor</h3>
+          <form id="doctorForm" class="form-grid">
+            <input type="hidden" id="doctorId" />
+            <div class="form-group">
+              <label>Doctor Name</label>
+              <input id="dName" required placeholder="Dr. Ananya Mehta" />
+            </div>
+            <div class="form-group">
+              <label>Specialization</label>
+              <input id="dSpec" required placeholder="General Medicine" />
+            </div>
+            <div class="form-group">
+              <label>Phone</label>
+              <input id="dPhone" required placeholder="9880011223" />
+            </div>
+            <div class="form-group">
+              <label>Consultation Fee (Rs.)</label>
+              <input id="dFee" type="number" step="0.01" min="0" required placeholder="500.00" />
+            </div>
+            <div class="form-group" style="display:flex; gap:8px;">
+              <button class="btn" type="submit" id="doctorSubmitBtn">Save Doctor</button>
+              <button class="btn btn-muted" type="button" id="doctorCancelBtn" style="display:none;" onclick="resetDoctorForm()">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <div class="search-box">
+              <input id="doctorSearch" placeholder="Search by name, specialization, or phone..." oninput="loadDoctors()" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Name</th><th>Specialization</th><th>Phone</th><th>Consultation Fee</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="doctorsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- APPOINTMENTS -->
+      <section id="tab-appointments" class="tab-section" style="display:none;">
+        <div class="page-header">
+          <h1>Appointments</h1>
+        </div>
+
+        <div class="card">
+          <h3>Book Appointment</h3>
+          <form id="appointmentForm" class="form-grid">
+            <div class="form-group">
+              <label>Patient</label>
+              <select id="aPatient" required></select>
+            </div>
+            <div class="form-group">
+              <label>Doctor</label>
+              <select id="aDoctor" required></select>
+            </div>
+            <div class="form-group">
+              <label>Date</label>
+              <input id="aDate" type="date" required />
+            </div>
+            <div class="form-group">
+              <label>Time</label>
+              <input id="aTime" type="time" required />
+            </div>
+            <div class="form-group">
+              <button class="btn" type="submit">Book Appointment</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Patient</th><th>Doctor</th><th>Specialization</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="appointmentsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- BILLING -->
+      <section id="tab-billing" class="tab-section" style="display:none;">
+        <div class="page-header">
+          <h1>Billing &amp; Receipts</h1>
+        </div>
+
+        <div class="card">
+          <h3>Generate Bill</h3>
+          <form id="billForm" class="form-grid">
+            <div class="form-group">
+              <label>Appointment</label>
+              <select id="bAppt" required onchange="onSelectBillAppt()"></select>
+            </div>
+            <div class="form-group">
+              <label>Consultation Fee (Rs.)</label>
+              <input id="bConsultFee" type="number" step="0.01" readonly />
+            </div>
+            <div class="form-group">
+              <label>Additional Charges (Rs.)</label>
+              <input id="bAdditional" type="number" step="0.01" min="0" value="0" required oninput="updateBillTotal()" />
+            </div>
+            <div class="form-group">
+              <label>Total Amount (Rs.)</label>
+              <input id="bTotal" type="number" step="0.01" readonly />
+            </div>
+            <div class="form-group">
+              <label>Bill Date</label>
+              <input id="bDate" type="date" required />
+            </div>
+            <div class="form-group">
+              <button class="btn" type="submit">Generate Bill</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bill ID</th><th>Date</th><th>Appt #</th><th>Patient</th><th>Doctor</th><th>Consult Fee</th><th>Additional</th><th>Total</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="billsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- RECEIPT MODAL -->
+  <div id="receiptModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Hospital Bill Receipt</h3>
+      <div id="receiptContent" class="receipt-box"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;" class="no-print">
+        <button class="btn btn-blue" onclick="window.print()">Print Receipt</button>
+        <button class="btn btn-muted" onclick="closeReceipt()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentRole = "staff";
+    let cachedPatients = [];
+    let cachedDoctors = [];
+    let cachedAppointments = [];
+    let cachedBills = [];
+
+    function isAdmin() {
+      return currentRole === "admin";
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401 && url !== "/api/login") {
+          showLogin();
+        }
+        throw new Error(data.error || "Request failed");
+      }
+      return data;
+    }
+
+    function fillDemo(user, pass) {
+      document.getElementById("loginUser").value = user;
+      document.getElementById("loginPass").value = pass;
+    }
+
+    function showLogin() {
+      document.getElementById("loginView").style.display = "flex";
+      document.getElementById("appShell").style.display = "none";
+    }
+
+    function showApp(username, role = "staff") {
+      currentRole = role;
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("appShell").style.display = "flex";
+      document.getElementById("currentUserLabel").textContent = `${username} (${role.toUpperCase()})`;
+      document.getElementById("welcomeHeading").textContent = "Welcome back, " + username;
+      document.getElementById("doctorFormCard").style.display = isAdmin() ? "block" : "none";
+      document.getElementById("doctorRoleNote").style.display = isAdmin() ? "none" : "inline-block";
+      document.getElementById("todayLabel").textContent = "Today: " + new Date().toLocaleDateString("en-IN", {
+        weekday: "long", day: "2-digit", month: "short", year: "numeric"
+      });
+      document.getElementById("aDate").valueAsDate = new Date();
+      document.getElementById("bDate").valueAsDate = new Date();
+      switchTab("dashboard");
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("loginError");
+      errEl.textContent = "";
+      try {
+        const res = await api("/api/login", {
+          method: "POST",
+          body: JSON.stringify({
+            username: document.getElementById("loginUser").value,
+            password: document.getElementById("loginPass").value,
+          }),
+        });
+        showApp(res.username, res.role);
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    });
+
+    async function logout() {
+      await api("/api/logout", { method: "POST" }).catch(() => {});
+      showLogin();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-section").forEach((s) => (s.style.display = "none"));
+      document.getElementById("tab-" + tab).style.display = "block";
+      document.querySelectorAll(".nav-item[data-tab]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      if (tab === "dashboard") loadStats();
+      if (tab === "patients") loadPatients();
+      if (tab === "doctors") loadDoctors();
+      if (tab === "appointments") loadAppointmentsTab();
+      if (tab === "billing") loadBillingTab();
+    }
+
+    async function loadStats() {
+      const s = await api("/api/stats");
+      document.getElementById("statPatients").textContent = s.total_patients;
+      document.getElementById("statDoctors").textContent = s.total_doctors;
+      document.getElementById("statAppointments").textContent = s.total_appointments;
+      document.getElementById("statCompleted").textContent = s.completed_appointments;
+      document.getElementById("statRevenue").textContent = "Rs. " + Number(s.total_revenue).toFixed(2);
+    }
+
+    // PATIENTS
+    async function loadPatients() {
+      const q = encodeURIComponent(document.getElementById("patientSearch").value.trim());
+      cachedPatients = await api("/api/patients" + (q ? "?q=" + q : ""));
+      const tbody = document.getElementById("patientsBody");
+      tbody.innerHTML = cachedPatients.map((p) => `
+        <tr>
+          <td>${p.patient_id}</td>
+          <td><strong>${esc(p.name)}</strong></td>
+          <td>${p.age}</td>
+          <td>${esc(p.gender)}</td>
+          <td>${esc(p.phone)}</td>
+          <td>${esc(p.address)}</td>
+          <td>${esc(p.disease)}</td>
+          <td class="actions">
+            <button class="btn btn-blue btn-sm" onclick="editPatient(${p.patient_id})">Edit</button>
+            ${isAdmin() ? `<button class="btn btn-danger btn-sm" onclick="deletePatient(${p.patient_id})">Delete</button>` : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function editPatient(id) {
+      const p = cachedPatients.find((x) => x.patient_id === id);
+      if (!p) return;
+      document.getElementById("patientId").value = p.patient_id;
+      document.getElementById("pName").value = p.name;
+      document.getElementById("pAge").value = p.age;
+      document.getElementById("pGender").value = p.gender;
+      document.getElementById("pPhone").value = p.phone;
+      document.getElementById("pAddress").value = p.address;
+      document.getElementById("pDisease").value = p.disease;
+      document.getElementById("patientFormTitle").textContent = "Edit Patient #" + p.patient_id;
+      document.getElementById("patientSubmitBtn").textContent = "Update Patient";
+      document.getElementById("patientCancelBtn").style.display = "inline-flex";
+    }
+
+    function resetPatientForm() {
+      document.getElementById("patientForm").reset();
+      document.getElementById("patientId").value = "";
+      document.getElementById("patientFormTitle").textContent = "Add New Patient";
+      document.getElementById("patientSubmitBtn").textContent = "Save Patient";
+      document.getElementById("patientCancelBtn").style.display = "none";
+    }
+
+    document.getElementById("patientForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("patientId").value;
+      const payload = {
+        name: document.getElementById("pName").value,
+        age: Number(document.getElementById("pAge").value),
+        gender: document.getElementById("pGender").value,
+        phone: document.getElementById("pPhone").value,
+        address: document.getElementById("pAddress").value,
+        disease: document.getElementById("pDisease").value,
+      };
+      try {
+        if (id) {
+          await api("/api/patients/" + id, { method: "PUT", body: JSON.stringify(payload) });
+        } else {
+          await api("/api/patients", { method: "POST", body: JSON.stringify(payload) });
+        }
+        resetPatientForm();
+        loadPatients();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    async function deletePatient(id) {
+      if (!confirm("Delete patient #" + id + "?")) return;
+      try {
+        await api("/api/patients/" + id, { method: "DELETE" });
+        loadPatients();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // DOCTORS
+    async function loadDoctors() {
+      const q = encodeURIComponent(document.getElementById("doctorSearch").value.trim());
+      cachedDoctors = await api("/api/doctors" + (q ? "?q=" + q : ""));
+      const tbody = document.getElementById("doctorsBody");
+      tbody.innerHTML = cachedDoctors.map((d) => `
+        <tr>
+          <td>${d.doctor_id}</td>
+          <td><strong>${esc(d.name)}</strong></td>
+          <td>${esc(d.specialization)}</td>
+          <td>${esc(d.phone)}</td>
+          <td>Rs. ${Number(d.consultation_fee).toFixed(2)}</td>
+          <td class="actions">
+            ${isAdmin() ? `
+              <button class="btn btn-blue btn-sm" onclick="editDoctor(${d.doctor_id})">Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteDoctor(${d.doctor_id})">Delete</button>
+            ` : `<span style="color:var(--muted);font-size:12px;">View only</span>`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function editDoctor(id) {
+      const d = cachedDoctors.find((x) => x.doctor_id === id);
+      if (!d) return;
+      document.getElementById("doctorId").value = d.doctor_id;
+      document.getElementById("dName").value = d.name;
+      document.getElementById("dSpec").value = d.specialization;
+      document.getElementById("dPhone").value = d.phone;
+      document.getElementById("dFee").value = d.consultation_fee;
+      document.getElementById("doctorFormTitle").textContent = "Edit Doctor #" + d.doctor_id;
+      document.getElementById("doctorSubmitBtn").textContent = "Update Doctor";
+      document.getElementById("doctorCancelBtn").style.display = "inline-flex";
+    }
+
+    function resetDoctorForm() {
+      document.getElementById("doctorForm").reset();
+      document.getElementById("doctorId").value = "";
+      document.getElementById("doctorFormTitle").textContent = "Add New Doctor";
+      document.getElementById("doctorSubmitBtn").textContent = "Save Doctor";
+      document.getElementById("doctorCancelBtn").style.display = "none";
+    }
+
+    document.getElementById("doctorForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("doctorId").value;
+      const payload = {
+        name: document.getElementById("dName").value,
+        specialization: document.getElementById("dSpec").value,
+        phone: document.getElementById("dPhone").value,
+        consultation_fee: Number(document.getElementById("dFee").value),
+      };
+      try {
+        if (id) {
+          await api("/api/doctors/" + id, { method: "PUT", body: JSON.stringify(payload) });
+        } else {
+          await api("/api/doctors", { method: "POST", body: JSON.stringify(payload) });
+        }
+        resetDoctorForm();
+        loadDoctors();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    async function deleteDoctor(id) {
+      if (!confirm("Delete doctor #" + id + "?")) return;
+      try {
+        await api("/api/doctors/" + id, { method: "DELETE" });
+        loadDoctors();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // APPOINTMENTS
+    async function loadAppointmentsTab() {
+      const [patients, doctors, appts] = await Promise.all([
+        api("/api/patients"),
+        api("/api/doctors"),
+        api("/api/appointments"),
+      ]);
+      cachedPatients = patients;
+      cachedDoctors = doctors;
+      cachedAppointments = appts;
+
+      document.getElementById("aPatient").innerHTML = patients.map(
+        (p) => `<option value="${p.patient_id}">${esc(p.name)} (#${p.patient_id})</option>`
+      ).join("");
+      document.getElementById("aDoctor").innerHTML = doctors.map(
+        (d) => `<option value="${d.doctor_id}">${esc(d.name)} — ${esc(d.specialization)}</option>`
+      ).join("");
+
+      const badgeClass = (st) =>
+        st === "Completed" ? "badge-completed" : st === "Cancelled" ? "badge-cancelled" : "badge-scheduled";
+
+      document.getElementById("appointmentsBody").innerHTML = appts.map((a) => `
+        <tr>
+          <td>${a.appointment_id}</td>
+          <td><strong>${esc(a.patient_name)}</strong></td>
+          <td>${esc(a.doctor_name)}</td>
+          <td>${esc(a.specialization)}</td>
+          <td>${esc(a.appointment_date)}</td>
+          <td>${esc(a.appointment_time)}</td>
+          <td><span class="badge ${badgeClass(a.status)}">${esc(a.status)}</span></td>
+          <td class="actions">
+            <button class="btn btn-sm" onclick="setApptStatus(${a.appointment_id}, 'Completed')">Complete</button>
+            <button class="btn btn-muted btn-sm" onclick="setApptStatus(${a.appointment_id}, 'Cancelled')">Cancel</button>
+            ${isAdmin() ? `<button class="btn btn-danger btn-sm" onclick="deleteAppt(${a.appointment_id})">Delete</button>` : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("appointmentForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/appointments", {
+          method: "POST",
+          body: JSON.stringify({
+            patient_id: Number(document.getElementById("aPatient").value),
+            doctor_id: Number(document.getElementById("aDoctor").value),
+            appointment_date: document.getElementById("aDate").value,
+            appointment_time: document.getElementById("aTime").value,
+          }),
+        });
+        loadAppointmentsTab();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    async function setApptStatus(id, status) {
+      await api("/api/appointments/" + id, {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+      });
+      loadAppointmentsTab();
+    }
+
+    async function deleteAppt(id) {
+      if (!confirm("Delete appointment #" + id + "?")) return;
+      try {
+        await api("/api/appointments/" + id, { method: "DELETE" });
+        loadAppointmentsTab();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // BILLING
+    async function loadBillingTab() {
+      const [appts, bills] = await Promise.all([api("/api/appointments"), api("/api/bills")]);
+      cachedAppointments = appts;
+      cachedBills = bills;
+
+      document.getElementById("bAppt").innerHTML = appts.map(
+        (a) => `<option value="${a.appointment_id}">#${a.appointment_id} — ${esc(a.patient_name)} (${esc(a.doctor_name)}) [${esc(a.status)}]</option>`
+      ).join("");
+      onSelectBillAppt();
+
+      document.getElementById("billsBody").innerHTML = bills.map((b) => `
+        <tr>
+          <td>${b.bill_id}</td>
+          <td>${esc(b.bill_date)}</td>
+          <td>#${b.appointment_id}</td>
+          <td><strong>${esc(b.patient_name)}</strong></td>
+          <td>${esc(b.doctor_name)}</td>
+          <td>Rs. ${Number(b.consultation_fee).toFixed(2)}</td>
+          <td>Rs. ${Number(b.additional_charges).toFixed(2)}</td>
+          <td><strong>Rs. ${Number(b.total_amount).toFixed(2)}</strong></td>
+          <td class="actions">
+            <button class="btn btn-blue btn-sm" onclick="viewReceipt(${b.bill_id})">Receipt</button>
+            ${isAdmin() ? `<button class="btn btn-danger btn-sm" onclick="deleteBill(${b.bill_id})">Delete</button>` : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function onSelectBillAppt() {
+      const apptId = Number(document.getElementById("bAppt").value);
+      const appt = cachedAppointments.find((a) => a.appointment_id === apptId);
+      document.getElementById("bConsultFee").value = appt ? Number(appt.consultation_fee).toFixed(2) : "0.00";
+      updateBillTotal();
+    }
+
+    function updateBillTotal() {
+      const consult = Number(document.getElementById("bConsultFee").value || 0);
+      const add = Number(document.getElementById("bAdditional").value || 0);
+      document.getElementById("bTotal").value = (consult + add).toFixed(2);
+    }
+
+    document.getElementById("billForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/bills", {
+          method: "POST",
+          body: JSON.stringify({
+            appointment_id: Number(document.getElementById("bAppt").value),
+            additional_charges: Number(document.getElementById("bAdditional").value || 0),
+            bill_date: document.getElementById("bDate").value,
+          }),
+        });
+        document.getElementById("bAdditional").value = "0";
+        loadBillingTab();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    async function deleteBill(id) {
+      if (!confirm("Delete bill #" + id + "?")) return;
+      await api("/api/bills/" + id, { method: "DELETE" });
+      loadBillingTab();
+    }
+
+    function viewReceipt(billId) {
+      const b = cachedBills.find((x) => x.bill_id === billId);
+      if (!b) return;
+      const text = [
+        "============================================",
+        "          CITY CARE HOSPITAL - BILL         ",
+        "============================================",
+        `Bill ID         : ${b.bill_id}`,
+        `Bill Date       : ${b.bill_date}`,
+        `Appointment ID  : ${b.appointment_id}`,
+        `Patient         : ${b.patient_name}`,
+        `Doctor          : ${b.doctor_name}`,
+        "--------------------------------------------",
+        `Consultation Fee   : Rs. ${Number(b.consultation_fee).toFixed(2).padStart(10)}`,
+        `Additional Charges : Rs. ${Number(b.additional_charges).toFixed(2).padStart(10)}`,
+        "--------------------------------------------",
+        `TOTAL AMOUNT       : Rs. ${Number(b.total_amount).toFixed(2).padStart(10)}`,
+        "============================================",
+        "       Thank you! Wishing you good health.  ",
+      ].join("\n");
+      document.getElementById("receiptContent").textContent = text;
+      document.getElementById("receiptModal").style.display = "flex";
+    }
+
+    function closeReceipt() {
+      document.getElementById("receiptModal").style.display = "none";
+    }
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // Boot
+    (async () => {
+      try {
+        const me = await api("/api/me");
+        showApp(me.username, me.role);
+      } catch {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>
