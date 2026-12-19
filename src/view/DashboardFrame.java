@@ -3,6 +3,7 @@ package view;
 import components.Sidebar;
 import components.UIUtils;
 import model.User;
+import service.UserSession;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -18,19 +19,18 @@ public class DashboardFrame extends JFrame {
     private final JPanel contentPanel = new JPanel(cardLayout);
     private final Sidebar sidebar;
 
-    private final boolean isAdmin;
     private final DashboardHomePanel homePanel;
-    private PatientPanel patientPanel;
+    private final PatientPanel patientPanel;
     private final DoctorPanel doctorPanel;
     private final AppointmentPanel appointmentPanel;
     private final BillingPanel billingPanel;
 
     public DashboardFrame(User currentUser) {
-        this.isAdmin = currentUser.isAdmin();
+        boolean isAdmin = currentUser.isAdmin();
 
         setTitle(isAdmin
                 ? "MediCare HMS - Administration Dashboard"
-                : "MediCare HMS - User Portal");
+                : "MediCare HMS - " + currentUser.getUsername() + "'s Workspace");
         setSize(1220, 740);
         setMinimumSize(new java.awt.Dimension(1020, 640));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -41,15 +41,13 @@ public class DashboardFrame extends JFrame {
         add(sidebar, BorderLayout.WEST);
 
         homePanel = new DashboardHomePanel(currentUser, this::navigateTo);
-        doctorPanel = new DoctorPanel(!isAdmin);
+        patientPanel = new PatientPanel();
+        doctorPanel = new DoctorPanel(false);
         appointmentPanel = new AppointmentPanel();
         billingPanel = new BillingPanel();
 
         contentPanel.add(homePanel, "DASHBOARD");
-        if (isAdmin) {
-            patientPanel = new PatientPanel();
-            contentPanel.add(patientPanel, "PATIENTS");
-        }
+        contentPanel.add(patientPanel, "PATIENTS");
         contentPanel.add(doctorPanel, "DOCTORS");
         contentPanel.add(appointmentPanel, "APPOINTMENTS");
         contentPanel.add(billingPanel, "BILLING");
@@ -65,9 +63,7 @@ public class DashboardFrame extends JFrame {
                 homePanel.refreshData();
                 break;
             case "PATIENTS":
-                if (isAdmin && patientPanel != null) {
-                    patientPanel.refreshData();
-                }
+                patientPanel.refreshData();
                 break;
             case "DOCTORS":
                 doctorPanel.refreshData();
@@ -86,6 +82,7 @@ public class DashboardFrame extends JFrame {
 
     private void handleLogout() {
         if (UIUtils.confirm(this, "Are you sure you want to logout?")) {
+            UserSession.clear();
             dispose();
             new LoginFrame().setVisible(true);
         }

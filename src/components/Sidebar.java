@@ -47,7 +47,7 @@ public class Sidebar extends JPanel {
         appTitle.setFont(new Font("Segoe UI", Font.BOLD, 21));
         appTitle.setForeground(Color.WHITE);
 
-        JLabel appSubtitle = new JLabel(isAdmin ? "Admin & Staff Portal" : "User Portal");
+        JLabel appSubtitle = new JLabel(isAdmin ? "Admin & Staff Portal" : "Personal Workspace");
         appSubtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         appSubtitle.setForeground(new Color(94, 234, 212));
 
@@ -62,10 +62,8 @@ public class Sidebar extends JPanel {
         menuPanel.setBorder(BorderFactory.createEmptyBorder(18, 14, 18, 14));
 
         addNavButton(menuPanel, "DASHBOARD", "Dashboard", onNavigate);
-        if (isAdmin) {
-            addNavButton(menuPanel, "PATIENTS", "Patients", onNavigate);
-        }
-        addNavButton(menuPanel, "DOCTORS", isAdmin ? "Doctors" : "Find Doctors", onNavigate);
+        addNavButton(menuPanel, "PATIENTS", "Patients", onNavigate);
+        addNavButton(menuPanel, "DOCTORS", "Doctors", onNavigate);
         addNavButton(menuPanel, "APPOINTMENTS", "Appointments", onNavigate);
         addNavButton(menuPanel, "BILLING", "Billing & Receipts", onNavigate);
 

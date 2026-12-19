@@ -56,13 +56,13 @@ public class DashboardHomePanel extends JPanel {
 
         JLabel welcomeLabel = new JLabel(isAdmin
                 ? "Welcome back, " + currentUser.getUsername() + " (Admin)"
-                : "Welcome, " + currentUser.getUsername() + " (User Portal)");
+                : "Welcome, " + currentUser.getUsername() + " (Personal Workspace)");
         welcomeLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
         welcomeLabel.setForeground(UIUtils.TEXT_DARK);
 
         JLabel subLabel = new JLabel(isAdmin
                 ? "Live hospital administration overview powered by MySQL"
-                : "Browse doctors, book appointments, and view your billing receipts");
+                : "Your private workspace — add your own patients, doctors, appointments & bills");
         subLabel.setFont(UIUtils.FONT_REGULAR);
         subLabel.setForeground(UIUtils.TEXT_MUTED);
 
@@ -95,7 +95,7 @@ public class DashboardHomePanel extends JPanel {
             centerPanel.add(buildAdminStats(), BorderLayout.NORTH);
             centerPanel.add(buildAdminQuickActions(onNavigate), BorderLayout.CENTER);
         } else {
-            centerPanel.add(buildUserStats(), BorderLayout.NORTH);
+            centerPanel.add(buildAdminStats(), BorderLayout.NORTH);
             centerPanel.add(buildUserQuickActions(onNavigate), BorderLayout.CENTER);
         }
 
@@ -169,18 +169,20 @@ public class DashboardHomePanel extends JPanel {
         JPanel quickNavSection = new JPanel(new BorderLayout(0, 12));
         quickNavSection.setOpaque(false);
 
-        JLabel quickTitle = new JLabel("What would you like to do today?");
+        JLabel quickTitle = new JLabel("Get Started");
         quickTitle.setFont(new Font("Segoe UI", Font.BOLD, 17));
         quickTitle.setForeground(UIUtils.TEXT_DARK);
         quickNavSection.add(quickTitle, BorderLayout.NORTH);
 
-        JPanel quickGrid = new JPanel(new GridLayout(1, 3, 18, 18));
+        JPanel quickGrid = new JPanel(new GridLayout(1, 4, 16, 16));
         quickGrid.setOpaque(false);
-        quickGrid.add(createQuickCard("Find a Doctor", "Search specialists and check consultation fees", "Browse Doctors",
+        quickGrid.add(createQuickCard("Add Patients", "Register your new patients", "Open Patients",
+                () -> onNavigate.accept("PATIENTS")));
+        quickGrid.add(createQuickCard("Add Doctors", "Add doctors and consultation fees", "Open Doctors",
                 () -> onNavigate.accept("DOCTORS")));
-        quickGrid.add(createQuickCard("Book Appointment", "Pick a doctor, date from calendar, and time slot", "Book Now",
+        quickGrid.add(createQuickCard("Book Appointment", "Pick a doctor, calendar date & time", "Book Now",
                 () -> onNavigate.accept("APPOINTMENTS")));
-        quickGrid.add(createQuickCard("Bills & Receipts", "View and print your appointment bills", "Open Billing",
+        quickGrid.add(createQuickCard("Bills & Receipts", "Generate and print your receipts", "Open Billing",
                 () -> onNavigate.accept("BILLING")));
 
         quickNavSection.add(quickGrid, BorderLayout.CENTER);
@@ -212,13 +214,11 @@ public class DashboardHomePanel extends JPanel {
 
     public void refreshData() {
         try {
+            totalPatientsCard.setValue(String.valueOf(patientDAO.getTotalPatients()));
             totalDoctorsCard.setValue(String.valueOf(doctorDAO.getTotalDoctors()));
             totalAppointmentsCard.setValue(String.valueOf(appointmentDAO.getTotalAppointments()));
             completedAppointmentsCard.setValue(String.valueOf(appointmentDAO.getCompletedAppointments()));
-            if (isAdmin) {
-                totalPatientsCard.setValue(String.valueOf(patientDAO.getTotalPatients()));
-                totalRevenueCard.setValue(String.format("Rs. %.2f", billDAO.getTotalRevenue()));
-            }
+            totalRevenueCard.setValue(String.format("Rs. %.2f", billDAO.getTotalRevenue()));
         } catch (SQLException ex) {
             UIUtils.showError(this, "Failed to load dashboard statistics: " + ex.getMessage());
         }

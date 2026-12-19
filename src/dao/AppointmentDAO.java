@@ -2,6 +2,7 @@ package dao;
 
 import database.DBConnection;
 import model.Appointment;
+import service.UserSession;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -11,7 +12,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 
 /**
- * Data Access Object for Appointment booking, viewing, updating, and status management.
+ * Data Access Object for Appointment booking, viewing, updating, and status management scoped per user.
  */
 public class AppointmentDAO {
 
@@ -20,21 +21,22 @@ public class AppointmentDAO {
 
     public boolean bookAppointment(Appointment appointment) throws SQLException {
         if (!patientDAO.existsById(appointment.getPatientId())) {
-            throw new IllegalArgumentException("Selected patient does not exist in database.");
+            throw new IllegalArgumentException("Selected patient does not exist in your records.");
         }
         if (!doctorDAO.existsById(appointment.getDoctorId())) {
-            throw new IllegalArgumentException("Selected doctor does not exist in database.");
+            throw new IllegalArgumentException("Selected doctor does not exist in your records.");
         }
 
-        String sql = "INSERT INTO appointments (patient_id, doctor_id, appointment_date, appointment_time, status) "
-                   + "VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO appointments (user_id, patient_id, doctor_id, appointment_date, appointment_time, status) "
+                   + "VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setInt(1, appointment.getPatientId());
-            ps.setInt(2, appointment.getDoctorId());
-            ps.setDate(3, appointment.getAppointmentDate());
-            ps.setString(4, appointment.getAppointmentTime());
-            ps.setString(5, appointment.getStatus());
+            ps.setInt(1, UserSession.getCurrentUserId());
+            ps.setInt(2, appointment.getPatientId());
+            ps.setInt(3, appointment.getDoctorId());
+            ps.setDate(4, appointment.getAppointmentDate());
+            ps.setString(5, appointment.getAppointmentTime());
+            ps.setString(6, appointment.getStatus());
 
             int rows = ps.executeUpdate();
             if (rows > 0) {
@@ -57,20 +59,20 @@ public class AppointmentDAO {
                    + "FROM appointments a "
                    + "JOIN patients p ON a.patient_id = p.patient_id "
                    + "JOIN doctors d ON a.doctor_id = d.doctor_id "
+                   + "WHERE a.user_id = ? "
                    + "ORDER BY a.appointment_id DESC";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapRow(rs));
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, UserSession.getCurrentUserId());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
             }
         }
         return list;
     }
 
-    /**
-     * Returns appointments that are not Cancelled and have not yet been billed.
-     */
     public ArrayList<Appointment> getUnbilledAppointments() throws SQLException {
         ArrayList<Appointment> list = new ArrayList<>();
         String sql = "SELECT a.appointment_id, a.patient_id, a.doctor_id, "
@@ -79,14 +81,16 @@ public class AppointmentDAO {
                    + "FROM appointments a "
                    + "JOIN patients p ON a.patient_id = p.patient_id "
                    + "JOIN doctors d ON a.doctor_id = d.doctor_id "
-                   + "WHERE a.status <> 'Cancelled' "
+                   + "WHERE a.user_id = ? AND a.status <> 'Cancelled' "
                    + "AND a.appointment_id NOT IN (SELECT appointment_id FROM bills) "
                    + "ORDER BY a.appointment_id DESC";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapRow(rs));
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, UserSession.getCurrentUserId());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
             }
         }
         return list;
@@ -97,7 +101,7 @@ public class AppointmentDAO {
             throw new IllegalArgumentException("Invalid patient or doctor record.");
         }
         String sql = "UPDATE appointments SET patient_id = ?, doctor_id = ?, appointment_date = ?, "
-                   + "appointment_time = ?, status = ? WHERE appointment_id = ?";
+                   + "appointment_time = ?, status = ? WHERE appointment_id = ? AND user_id = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, appointment.getPatientId());
@@ -106,35 +110,41 @@ public class AppointmentDAO {
             ps.setString(4, appointment.getAppointmentTime());
             ps.setString(5, appointment.getStatus());
             ps.setInt(6, appointment.getAppointmentId());
+            ps.setInt(7, UserSession.getCurrentUserId());
             return ps.executeUpdate() > 0;
         }
     }
 
     public boolean updateStatus(int appointmentId, String status) throws SQLException {
-        String sql = "UPDATE appointments SET status = ? WHERE appointment_id = ?";
+        String sql = "UPDATE appointments SET status = ? WHERE appointment_id = ? AND user_id = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, status);
             ps.setInt(2, appointmentId);
+            ps.setInt(3, UserSession.getCurrentUserId());
             return ps.executeUpdate() > 0;
         }
     }
 
     public int getTotalAppointments() throws SQLException {
-        String sql = "SELECT COUNT(*) FROM appointments";
+        String sql = "SELECT COUNT(*) FROM appointments WHERE user_id = ?";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            return rs.next() ? rs.getInt(1) : 0;
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, UserSession.getCurrentUserId());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
         }
     }
 
     public int getCompletedAppointments() throws SQLException {
-        String sql = "SELECT COUNT(*) FROM appointments WHERE status = 'Completed'";
+        String sql = "SELECT COUNT(*) FROM appointments WHERE user_id = ? AND status = 'Completed'";
         try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            return rs.next() ? rs.getInt(1) : 0;
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, UserSession.getCurrentUserId());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
         }
     }
 

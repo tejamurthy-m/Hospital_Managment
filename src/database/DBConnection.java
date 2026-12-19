@@ -1,18 +1,23 @@
 package database;
 
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 /**
  * Centralized JDBC connection utility for MySQL.
- * Update DB_PASSWORD to match your local MySQL root password if needed.
+ * Also ensures per-user isolation columns exist on existing databases.
  */
 public class DBConnection {
 
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/hospital_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    private static final String DB_URL =
+            "jdbc:mysql://localhost:3306/hospital_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
     private static final String DB_USER = System.getProperty("hms.db.user", "root");
-    private static final String DB_PASSWORD = System.getProperty("hms.db.password", "Tejam@1631");
+    private static final String DB_PASSWORD = System.getProperty("hms.db.password", "root");
+    private static boolean schemaVerified = false;
 
     static {
         try {
@@ -23,16 +28,31 @@ public class DBConnection {
     }
 
     private DBConnection() {
-        // Prevent instantiation of utility class
+    }
+
+    public static Connection getConnection() throws SQLException {
+        Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
+        if (!schemaVerified) {
+            ensureUserIdColumns(conn);
+            schemaVerified = true;
+        }
+        return conn;
     }
 
     /**
-     * Opens and returns a new JDBC Connection to hospital_management.
-     *
-     * @return active Connection object
-     * @throws SQLException if MySQL is unreachable or credentials are invalid
+     * Automatically adds user_id column if the user imported an older schema.
      */
-    public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
+    private static synchronized void ensureUserIdColumns(Connection conn) throws SQLException {
+        String[] tables = {"patients", "doctors", "appointments", "bills"};
+        DatabaseMetaData meta = conn.getMetaData();
+        for (String table : tables) {
+            try (ResultSet rs = meta.getColumns(null, null, table, "user_id")) {
+                if (!rs.next()) {
+                    try (Statement st = conn.createStatement()) {
+                        st.executeUpdate("ALTER TABLE " + table + " ADD COLUMN user_id INT NOT NULL DEFAULT 1");
+                    }
+                }
+            }
+        }
     }
 }

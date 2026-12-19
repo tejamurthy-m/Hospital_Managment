@@ -3,6 +3,7 @@ package view;
 import components.UIUtils;
 import model.User;
 import service.AuthService;
+import service.UserSession;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -304,6 +305,7 @@ public class LoginFrame extends JFrame {
         try {
             User user = authService.authenticate(username, password);
             if (user != null) {
+                UserSession.setCurrentUser(user);
                 dispose();
                 DashboardFrame dashboard = new DashboardFrame(user);
                 dashboard.setVisible(true);
