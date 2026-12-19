@@ -23,7 +23,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 
 /**
- * Module 4: Doctor Management (no manual ID input in form; auto-generated in MySQL).
+ * Module 4: Doctor Management (full CRUD for Admin, read-only directory for standard Users).
  */
 public class DoctorPanel extends JPanel {
 
@@ -42,6 +42,10 @@ public class DoctorPanel extends JPanel {
     private final JTable doctorTable;
 
     public DoctorPanel() {
+        this(false);
+    }
+
+    public DoctorPanel(boolean readOnly) {
         setLayout(new BorderLayout(0, 18));
         setBackground(UIUtils.BG_LIGHT);
         setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
@@ -50,7 +54,7 @@ public class DoctorPanel extends JPanel {
         JPanel topBar = new JPanel(new BorderLayout());
         topBar.setOpaque(false);
 
-        JLabel title = new JLabel("Doctor Management");
+        JLabel title = new JLabel(readOnly ? "Find a Doctor" : "Doctor Management");
         title.setFont(UIUtils.FONT_TITLE);
         title.setForeground(UIUtils.TEXT_DARK);
         topBar.add(title, BorderLayout.WEST);
@@ -76,7 +80,40 @@ public class DoctorPanel extends JPanel {
 
         add(topBar, BorderLayout.NORTH);
 
-        // Form Card (Clean 2x2 grid without ID field)
+        // Table
+        String[] columns = {"ID", "Doctor Name", "Specialization", "Phone", "Consultation Fee (Rs.)"};
+        tableModel = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        doctorTable = new JTable(tableModel);
+        UIUtils.styleTable(doctorTable);
+        doctorTable.getColumnModel().getColumn(0).setMaxWidth(60);
+
+        JPanel centerContainer = new JPanel(new BorderLayout(0, 16));
+        centerContainer.setOpaque(false);
+
+        if (!readOnly) {
+            JPanel formCard = buildCrudFormCard();
+            centerContainer.add(formCard, BorderLayout.NORTH);
+            doctorTable.getSelectionModel().addListSelectionListener(e -> {
+                if (!e.getValueIsAdjusting()) {
+                    populateFormFromSelection();
+                }
+            });
+        }
+
+        JPanel tableCard = UIUtils.createCardPanel();
+        tableCard.setLayout(new BorderLayout());
+        tableCard.add(UIUtils.createStyledScrollPane(doctorTable), BorderLayout.CENTER);
+        centerContainer.add(tableCard, BorderLayout.CENTER);
+
+        add(centerContainer, BorderLayout.CENTER);
+    }
+
+    private JPanel buildCrudFormCard() {
         JPanel formCard = UIUtils.createCardPanel();
         formCard.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
@@ -122,34 +159,7 @@ public class DoctorPanel extends JPanel {
         gbc.gridwidth = 2;
         gbc.insets = new Insets(10, 8, 2, 8);
         formCard.add(actionBar, gbc);
-
-        // Table
-        String[] columns = {"ID", "Doctor Name", "Specialization", "Phone", "Consultation Fee (Rs.)"};
-        tableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        doctorTable = new JTable(tableModel);
-        UIUtils.styleTable(doctorTable);
-        doctorTable.getColumnModel().getColumn(0).setMaxWidth(60);
-        doctorTable.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                populateFormFromSelection();
-            }
-        });
-
-        JPanel centerContainer = new JPanel(new BorderLayout(0, 16));
-        centerContainer.setOpaque(false);
-        centerContainer.add(formCard, BorderLayout.NORTH);
-
-        JPanel tableCard = UIUtils.createCardPanel();
-        tableCard.setLayout(new BorderLayout());
-        tableCard.add(UIUtils.createStyledScrollPane(doctorTable), BorderLayout.CENTER);
-        centerContainer.add(tableCard, BorderLayout.CENTER);
-
-        add(centerContainer, BorderLayout.CENTER);
+        return formCard;
     }
 
     private JPanel fieldGroup(String labelText, Component input) {

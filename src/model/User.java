@@ -1,7 +1,7 @@
 package model;
 
 /**
- * User entity for system authentication.
+ * User entity for system authentication and role-based dashboard access.
  */
 public class User {
 
@@ -42,5 +42,13 @@ public class User {
 
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    /**
+     * Built-in 'admin' and 'staff' accounts get the full Administration Dashboard;
+     * newly registered users get the User Portal Dashboard.
+     */
+    public boolean isAdmin() {
+        return "admin".equalsIgnoreCase(username) || "staff".equalsIgnoreCase(username);
     }
 }

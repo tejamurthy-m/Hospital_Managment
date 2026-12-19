@@ -23,14 +23,14 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Modern Navy Sidebar with rounded active pill navigation and logout button.
+ * Modern Navy Sidebar with role-aware navigation and rounded active pill.
  */
 public class Sidebar extends JPanel {
 
     private final Map<String, NavButton> navButtons = new LinkedHashMap<>();
     private String activeKey = "DASHBOARD";
 
-    public Sidebar(Consumer<String> onNavigate, Runnable onLogout) {
+    public Sidebar(boolean isAdmin, Consumer<String> onNavigate, Runnable onLogout) {
         setLayout(new BorderLayout());
         setBackground(UIUtils.NAVY);
         setPreferredSize(new Dimension(240, 0));
@@ -47,9 +47,9 @@ public class Sidebar extends JPanel {
         appTitle.setFont(new Font("Segoe UI", Font.BOLD, 21));
         appTitle.setForeground(Color.WHITE);
 
-        JLabel appSubtitle = new JLabel("Hospital Management");
+        JLabel appSubtitle = new JLabel(isAdmin ? "Admin & Staff Portal" : "User Portal");
         appSubtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        appSubtitle.setForeground(new Color(148, 163, 184));
+        appSubtitle.setForeground(new Color(94, 234, 212));
 
         brandPanel.add(appTitle);
         brandPanel.add(appSubtitle);
@@ -62,8 +62,10 @@ public class Sidebar extends JPanel {
         menuPanel.setBorder(BorderFactory.createEmptyBorder(18, 14, 18, 14));
 
         addNavButton(menuPanel, "DASHBOARD", "Dashboard", onNavigate);
-        addNavButton(menuPanel, "PATIENTS", "Patients", onNavigate);
-        addNavButton(menuPanel, "DOCTORS", "Doctors", onNavigate);
+        if (isAdmin) {
+            addNavButton(menuPanel, "PATIENTS", "Patients", onNavigate);
+        }
+        addNavButton(menuPanel, "DOCTORS", isAdmin ? "Doctors" : "Find Doctors", onNavigate);
         addNavButton(menuPanel, "APPOINTMENTS", "Appointments", onNavigate);
         addNavButton(menuPanel, "BILLING", "Billing & Receipts", onNavigate);
 

@@ -23,7 +23,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.function.Consumer;
 
 /**
- * Module 2: Dashboard Home showing live MySQL KPIs, current date, and quick navigation.
+ * Module 2: Role-aware Dashboard Home (Admin Dashboard vs. New User Portal).
  */
 public class DashboardHomePanel extends JPanel {
 
@@ -32,13 +32,17 @@ public class DashboardHomePanel extends JPanel {
     private final AppointmentDAO appointmentDAO = new AppointmentDAO();
     private final BillDAO billDAO = new BillDAO();
 
-    private final StatCard totalPatientsCard;
-    private final StatCard totalDoctorsCard;
-    private final StatCard totalAppointmentsCard;
-    private final StatCard completedAppointmentsCard;
-    private final StatCard totalRevenueCard;
+    private final boolean isAdmin;
+
+    private StatCard totalPatientsCard;
+    private StatCard totalDoctorsCard;
+    private StatCard totalAppointmentsCard;
+    private StatCard completedAppointmentsCard;
+    private StatCard totalRevenueCard;
 
     public DashboardHomePanel(User currentUser, Consumer<String> onNavigate) {
+        this.isAdmin = currentUser.isAdmin();
+
         setLayout(new BorderLayout(0, 22));
         setBackground(UIUtils.BG_LIGHT);
         setBorder(BorderFactory.createEmptyBorder(26, 28, 26, 28));
@@ -50,11 +54,15 @@ public class DashboardHomePanel extends JPanel {
         JPanel welcomeBox = new JPanel(new GridLayout(2, 1, 0, 4));
         welcomeBox.setOpaque(false);
 
-        JLabel welcomeLabel = new JLabel("Welcome back, " + currentUser.getUsername());
+        JLabel welcomeLabel = new JLabel(isAdmin
+                ? "Welcome back, " + currentUser.getUsername() + " (Admin)"
+                : "Welcome, " + currentUser.getUsername() + " (User Portal)");
         welcomeLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
         welcomeLabel.setForeground(UIUtils.TEXT_DARK);
 
-        JLabel subLabel = new JLabel("Live hospital overview powered by MySQL");
+        JLabel subLabel = new JLabel(isAdmin
+                ? "Live hospital administration overview powered by MySQL"
+                : "Browse doctors, book appointments, and view your billing receipts");
         subLabel.setFont(UIUtils.FONT_REGULAR);
         subLabel.setForeground(UIUtils.TEXT_MUTED);
 
@@ -79,10 +87,22 @@ public class DashboardHomePanel extends JPanel {
 
         add(headerPanel, BorderLayout.NORTH);
 
-        // Center Content: 3+2 KPI Rows + Quick Actions
+        // Center Content
         JPanel centerPanel = new JPanel(new BorderLayout(0, 26));
         centerPanel.setOpaque(false);
 
+        if (isAdmin) {
+            centerPanel.add(buildAdminStats(), BorderLayout.NORTH);
+            centerPanel.add(buildAdminQuickActions(onNavigate), BorderLayout.CENTER);
+        } else {
+            centerPanel.add(buildUserStats(), BorderLayout.NORTH);
+            centerPanel.add(buildUserQuickActions(onNavigate), BorderLayout.CENTER);
+        }
+
+        add(centerPanel, BorderLayout.CENTER);
+    }
+
+    private JPanel buildAdminStats() {
         JPanel statsContainer = new JPanel(new GridLayout(2, 1, 0, 16));
         statsContainer.setOpaque(false);
 
@@ -104,13 +124,28 @@ public class DashboardHomePanel extends JPanel {
 
         statsContainer.add(topStatsRow);
         statsContainer.add(bottomStatsRow);
-        centerPanel.add(statsContainer, BorderLayout.NORTH);
+        return statsContainer;
+    }
 
-        // Quick Navigation Section
+    private JPanel buildUserStats() {
+        JPanel userStatsRow = new JPanel(new GridLayout(1, 3, 16, 0));
+        userStatsRow.setOpaque(false);
+
+        totalDoctorsCard = new StatCard("Available Doctors", "0", new Color(14, 165, 233));
+        totalAppointmentsCard = new StatCard("Total Appointments", "0", new Color(99, 102, 241));
+        completedAppointmentsCard = new StatCard("Completed Visits", "0", new Color(22, 163, 74));
+
+        userStatsRow.add(totalDoctorsCard);
+        userStatsRow.add(totalAppointmentsCard);
+        userStatsRow.add(completedAppointmentsCard);
+        return userStatsRow;
+    }
+
+    private JPanel buildAdminQuickActions(Consumer<String> onNavigate) {
         JPanel quickNavSection = new JPanel(new BorderLayout(0, 12));
         quickNavSection.setOpaque(false);
 
-        JLabel quickTitle = new JLabel("Quick Actions");
+        JLabel quickTitle = new JLabel("Administration Quick Actions");
         quickTitle.setFont(new Font("Segoe UI", Font.BOLD, 17));
         quickTitle.setForeground(UIUtils.TEXT_DARK);
         quickNavSection.add(quickTitle, BorderLayout.NORTH);
@@ -127,9 +162,29 @@ public class DashboardHomePanel extends JPanel {
                 () -> onNavigate.accept("BILLING")));
 
         quickNavSection.add(quickGrid, BorderLayout.CENTER);
-        centerPanel.add(quickNavSection, BorderLayout.CENTER);
+        return quickNavSection;
+    }
 
-        add(centerPanel, BorderLayout.CENTER);
+    private JPanel buildUserQuickActions(Consumer<String> onNavigate) {
+        JPanel quickNavSection = new JPanel(new BorderLayout(0, 12));
+        quickNavSection.setOpaque(false);
+
+        JLabel quickTitle = new JLabel("What would you like to do today?");
+        quickTitle.setFont(new Font("Segoe UI", Font.BOLD, 17));
+        quickTitle.setForeground(UIUtils.TEXT_DARK);
+        quickNavSection.add(quickTitle, BorderLayout.NORTH);
+
+        JPanel quickGrid = new JPanel(new GridLayout(1, 3, 18, 18));
+        quickGrid.setOpaque(false);
+        quickGrid.add(createQuickCard("Find a Doctor", "Search specialists and check consultation fees", "Browse Doctors",
+                () -> onNavigate.accept("DOCTORS")));
+        quickGrid.add(createQuickCard("Book Appointment", "Pick a doctor, date from calendar, and time slot", "Book Now",
+                () -> onNavigate.accept("APPOINTMENTS")));
+        quickGrid.add(createQuickCard("Bills & Receipts", "View and print your appointment bills", "Open Billing",
+                () -> onNavigate.accept("BILLING")));
+
+        quickNavSection.add(quickGrid, BorderLayout.CENTER);
+        return quickNavSection;
     }
 
     private JPanel createQuickCard(String title, String description, String btnText, Runnable action) {
@@ -157,11 +212,13 @@ public class DashboardHomePanel extends JPanel {
 
     public void refreshData() {
         try {
-            totalPatientsCard.setValue(String.valueOf(patientDAO.getTotalPatients()));
             totalDoctorsCard.setValue(String.valueOf(doctorDAO.getTotalDoctors()));
             totalAppointmentsCard.setValue(String.valueOf(appointmentDAO.getTotalAppointments()));
             completedAppointmentsCard.setValue(String.valueOf(appointmentDAO.getCompletedAppointments()));
-            totalRevenueCard.setValue(String.format("Rs. %.2f", billDAO.getTotalRevenue()));
+            if (isAdmin) {
+                totalPatientsCard.setValue(String.valueOf(patientDAO.getTotalPatients()));
+                totalRevenueCard.setValue(String.format("Rs. %.2f", billDAO.getTotalRevenue()));
+            }
         } catch (SQLException ex) {
             UIUtils.showError(this, "Failed to load dashboard statistics: " + ex.getMessage());
         }
