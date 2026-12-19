@@ -12,6 +12,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.Window;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -26,19 +27,19 @@ public class DatePickerDialog extends JDialog {
     private YearMonth currentMonth;
     private LocalDate selectedDate;
     private final JLabel monthLabel = new JLabel("", SwingConstants.CENTER);
-    private final JPanel daysGrid = new JPanel(new GridLayout(0, 7, 4, 4));
+    private final JPanel daysGrid = new JPanel(new GridLayout(0, 7, 6, 6));
 
     public DatePickerDialog(Window owner, LocalDate initialDate) {
         super(owner, "Select Date", ModalityType.APPLICATION_MODAL);
         this.selectedDate = initialDate != null ? initialDate : LocalDate.now();
         this.currentMonth = YearMonth.from(this.selectedDate);
 
-        setSize(340, 320);
+        setSize(390, 360);
         setResizable(false);
         setLocationRelativeTo(owner);
-        setLayout(new BorderLayout(0, 10));
+        setLayout(new BorderLayout(0, 12));
         getContentPane().setBackground(Color.WHITE);
-        ((JPanel) getContentPane()).setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        ((JPanel) getContentPane()).setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
 
         // Month Navigation Header
         JPanel header = new JPanel(new BorderLayout(8, 0));
@@ -86,8 +87,10 @@ public class DatePickerDialog extends JDialog {
         btn.setFont(UIUtils.FONT_BOLD);
         btn.setForeground(UIUtils.TEXT_DARK);
         btn.setBackground(UIUtils.BG_LIGHT);
+        btn.setOpaque(true);
         btn.setFocusPainted(false);
-        btn.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        btn.setMargin(new Insets(0, 0, 0, 0));
+        btn.setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return btn;
     }
@@ -101,7 +104,7 @@ public class DatePickerDialog extends JDialog {
         String[] weekdays = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
         for (String day : weekdays) {
             JLabel lbl = new JLabel(day, SwingConstants.CENTER);
-            lbl.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
             lbl.setForeground(UIUtils.TEXT_MUTED);
             daysGrid.add(lbl);
         }
@@ -117,11 +120,16 @@ public class DatePickerDialog extends JDialog {
         for (int day = 1; day <= daysInMonth; day++) {
             LocalDate date = currentMonth.atDay(day);
             JButton dayBtn = new JButton(String.valueOf(day));
-            dayBtn.setFont(UIUtils.FONT_REGULAR);
+            dayBtn.setFont(UIUtils.FONT_BOLD);
+            dayBtn.setOpaque(true);
+            dayBtn.setContentAreaFilled(true);
             dayBtn.setFocusPainted(false);
             dayBtn.setBorderPainted(false);
+            dayBtn.setMargin(new Insets(0, 0, 0, 0));
+            dayBtn.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
+            dayBtn.setHorizontalAlignment(SwingConstants.CENTER);
             dayBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-            dayBtn.setPreferredSize(new Dimension(36, 32));
+            dayBtn.setPreferredSize(new Dimension(42, 34));
 
             if (date.equals(selectedDate)) {
                 dayBtn.setBackground(UIUtils.TEAL);
